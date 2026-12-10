@@ -22,6 +22,51 @@ factsModule.filename = factsPath;
 factsModule.paths = module.paths;
 factsModule._compile(factsCompiled, factsPath);
 const { extractContractFacts } = factsModule.exports;
+const ocrReviewPath = path.join(root, "lib", "ocr-review.ts");
+const ocrReviewCompiled = ts.transpileModule(fs.readFileSync(ocrReviewPath, "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+}).outputText;
+const ocrReviewModule = new Module(ocrReviewPath, module);
+ocrReviewModule.filename = ocrReviewPath;
+ocrReviewModule.paths = module.paths;
+ocrReviewModule._compile(ocrReviewCompiled, ocrReviewPath);
+const { findOcrReviewWarnings } = ocrReviewModule.exports;
+const structurePath = path.join(root, "lib", "contract-structure.ts");
+const structureCompiled = ts.transpileModule(fs.readFileSync(structurePath, "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+}).outputText;
+const structureModule = new Module(structurePath, module);
+structureModule.filename = structurePath;
+structureModule.paths = module.paths;
+structureModule._compile(structureCompiled, structurePath);
+const { extractContractSections } = structureModule.exports;
+const partiesPath = path.join(root, "lib", "contract-parties.ts");
+const partiesCompiled = ts.transpileModule(fs.readFileSync(partiesPath, "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+}).outputText;
+const partiesModule = new Module(partiesPath, module);
+partiesModule.filename = partiesPath;
+partiesModule.paths = module.paths;
+partiesModule._compile(partiesCompiled, partiesPath);
+const { extractPartyCandidates } = partiesModule.exports;
+const jurisdictionTermsPath = path.join(root, "lib", "contract-jurisdiction-terms.ts");
+const jurisdictionTermsCompiled = ts.transpileModule(fs.readFileSync(jurisdictionTermsPath, "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+}).outputText;
+const jurisdictionTermsModule = new Module(jurisdictionTermsPath, module);
+jurisdictionTermsModule.filename = jurisdictionTermsPath;
+jurisdictionTermsModule.paths = module.paths;
+jurisdictionTermsModule._compile(jurisdictionTermsCompiled, jurisdictionTermsPath);
+const { extractContractJurisdictionTerms } = jurisdictionTermsModule.exports;
+const chatContextPath = path.join(root, "lib", "contract-chat-context.ts");
+const chatContextCompiled = ts.transpileModule(fs.readFileSync(chatContextPath, "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+}).outputText;
+const chatContextModule = new Module(chatContextPath, module);
+chatContextModule.filename = chatContextPath;
+chatContextModule.paths = module.paths;
+chatContextModule._compile(chatContextCompiled, chatContextPath);
+const { selectContractChatSources } = chatContextModule.exports;
 const obligationsPath = path.join(root, "lib", "contract-obligations.ts");
 const obligationsCompiled = ts.transpileModule(fs.readFileSync(obligationsPath, "utf8"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
@@ -136,6 +181,39 @@ else {
   console.error("FAIL Arabic amount/date/payment-period extraction or page reference:", JSON.stringify(arabicFacts));
 }
 
+const ocrWarnings = findOcrReviewWarnings([{ pageNumber: 1, text: "إجمالي الأتعاب 24,500 جنيه مصري. يدفع العميل 9650 عند بدء العمل و9650 بعد قبول الملفات النهائية." }]);
+if (ocrWarnings.length >= 1 && ocrWarnings.some((warning) => warning.pageNumber === 1 && warning.evidence.includes("9650") && warning.message.includes("has not been corrected"))) passed += 1;
+else { failed += 1; console.error("FAIL Arabic repeated payment OCR warning or source evidence:", JSON.stringify(ocrWarnings)); }
+const ordinaryPaymentWarnings = findOcrReviewWarnings([{ pageNumber: 2, text: "يدفع العميل 24500 جنيه عند بدء العمل." }]);
+if (ordinaryPaymentWarnings.length === 0) passed += 1;
+else { failed += 1; console.error("FAIL ordinary Arabic payment was flagged as repeated-number OCR ambiguity"); }
+
+const outlineText = "[Page 2]\n1. Payment terms\nThe Client pays within 30 days.\n[Page 3]\n2. الإنهاء\nيجوز لأي طرف إنهاء الاتفاق.";
+const outline = extractContractSections(outlineText);
+if (outline.length === 2 && outline[0].title === "1. Payment terms" && outline[0].pageNumber === 2 && outline[0].evidence.includes("within 30 days") && outline[0].startOffset < outline[0].endOffset && outline[1].title === "2. الإنهاء" && outline[1].pageNumber === 3 && outline[1].evidence.includes("يجوز لأي طرف")) passed += 1;
+else { failed += 1; console.error("FAIL bilingual contract section extraction, page markers, or offsets:", JSON.stringify(outline)); }
+
+const partyText = "[Page 1]\nClient: Cedar Example LLC\nFreelancer: Noor Example\nThe client shall pay the fee.";
+const partyCandidates = extractPartyCandidates(partyText);
+if (partyCandidates.length === 2 && partyCandidates[0].roleLabel === "Client" && partyCandidates[0].value === "Cedar Example LLC" && partyCandidates[0].pageNumber === 1 && partyCandidates[0].evidence.includes("Client: Cedar Example LLC") && partyCandidates[1].value === "Noor Example" && partyCandidates[1].pageNumber === 1) passed += 1;
+else { failed += 1; console.error("FAIL English party candidates, evidence, or page reference:", JSON.stringify(partyCandidates)); }
+const arabicPartyCandidates = extractPartyCandidates("[Page 2]\nالعميل: شركة المثال\nالمستقل: نور المثال");
+if (arabicPartyCandidates.length === 2 && arabicPartyCandidates[0].roleLabel === "العميل" && arabicPartyCandidates[0].value === "شركة المثال" && arabicPartyCandidates[1].value === "نور المثال" && arabicPartyCandidates.every((party) => party.pageNumber === 2)) passed += 1;
+else { failed += 1; console.error("FAIL Arabic party candidates or page references:", JSON.stringify(arabicPartyCandidates)); }
+
+const englishJurisdictionTerms = extractContractJurisdictionTerms("[Page 6]\nThis Agreement shall be governed by the laws of Egypt.\nThe courts of Cairo shall have exclusive jurisdiction.");
+if (englishJurisdictionTerms.length === 2 && englishJurisdictionTerms[0].type === "governing-law" && englishJurisdictionTerms[0].value.includes("Egypt") && englishJurisdictionTerms[0].pageNumber === 6 && englishJurisdictionTerms[1].type === "forum" && englishJurisdictionTerms[1].value.includes("Cairo") && englishJurisdictionTerms.every((term) => term.startOffset < term.endOffset && !term.possibleConflict)) passed += 1;
+else { failed += 1; console.error("FAIL English governing law/forum candidates:", JSON.stringify(englishJurisdictionTerms)); }
+const arabicJurisdictionTerms = extractContractJurisdictionTerms("[Page 7]\nيخضع هذا العقد لقوانين جمهورية مصر العربية.\nتختص محاكم القاهرة بالفصل في النزاع.");
+if (arabicJurisdictionTerms.length === 2 && arabicJurisdictionTerms[0].type === "governing-law" && arabicJurisdictionTerms[0].value.includes("مصر") && arabicJurisdictionTerms[0].pageNumber === 7 && arabicJurisdictionTerms[1].type === "forum" && arabicJurisdictionTerms[1].value.includes("القاهرة")) passed += 1;
+else { failed += 1; console.error("FAIL Arabic governing law/forum candidates:", JSON.stringify(arabicJurisdictionTerms)); }
+
+const chatSources = selectContractChatSources("[Page 4]\nThe client will pay the final invoice within thirty days after acceptance of the deliverables.\nThe freelancer owns all pre-existing tools and materials.", "When is the final invoice due?");
+if (chatSources.length > 0 && chatSources[0].text.includes("final invoice") && chatSources[0].pageNumber === 4 && chatSources[0].startOffset < chatSources[0].endOffset && chatSources.every((source, index) => source.id === `S${index + 1}`)) passed += 1;
+else { failed += 1; console.error("FAIL chat excerpt selection, source IDs, or page metadata:", JSON.stringify(chatSources)); }
+const conflictingTerms = extractContractJurisdictionTerms("The agreement is governed by the laws of Egypt.\nThe agreement is governed by the laws of the UAE.\nThe courts of Cairo have jurisdiction.\nThe courts of Dubai have jurisdiction.");
+if (conflictingTerms.length === 4 && conflictingTerms.filter((term) => term.type === "governing-law").every((term) => term.possibleConflict) && conflictingTerms.filter((term) => term.type === "forum").every((term) => term.possibleConflict)) passed += 1;
+else { failed += 1; console.error("FAIL differing law/forum wording was not flagged for review:", JSON.stringify(conflictingTerms)); }
 const obligationEnglishText = "[Page 2]\
 The Client shall pay AED 1,250 within 30 days.";
 const obligationEnglishFacts = extractContractFacts(obligationEnglishText, "en");

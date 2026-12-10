@@ -4,7 +4,7 @@ LegalMind is a contract review prototype for freelancers, starting with Egypt an
 
 ## Run locally
 
-Install Node.js LTS, open PowerShell in this folder, then run:
+Install Node.js 22.13 or newer, open PowerShell in this folder, then run:
 
 ```powershell
 npm install
@@ -21,8 +21,9 @@ Open `http://localhost:3000`. Stop the server with `Ctrl+C`.
 - PDF processing is limited to 200 pages, and OCR is limited to 10 sparse-text pages per request. OCR confidence is an automated estimate; verify all OCR text against the source. DOCX archives are checked for unsafe expansion. Extracted text is capped at 200,000 characters. PDF responses also include per-page text-layer/OCR provenance and OCR confidence signals. These describe extraction method, not text accuracy.
 - OCR runs locally in the app server with Tesseract.js and installed Arabic/English language data.
 - `POST /api/analyze` returns conservative, verbatim candidate amounts, dates, and payment periods with source-page references when available; it also runs a transparent bilingual rule screen over extracted text. It flags selected clause topics and returns source wording, a plain-language explanation, and a question to discuss. It does not determine legal risk, interpret the full contract, or verify current law.
+- Contract chat and general AI chat use OpenRouter. Configure `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` in `.env.local`; the free router may be rate-limited. Contract chat requires consent and sends selected text passages, not the original file.
 - API request bodies are byte-capped before parsing (21 MiB for multipart uploads including overhead; 512 KiB for analysis JSON). This limits per-request memory use; it is not a substitute for deployment-level rate limiting or concurrency controls.
-- The browser holds the current source file, extracted text, analysis, and negotiation draft in page memory. Markdown exports are created in the browser. The app has no login, database, or saved review history. API responses use `Cache-Control: no-store`; hosting-provider and network retention depend on deployment configuration. See `docs/security/PRIVACY-AND-DATA-FLOW.md` before changing this flow.
+- The browser holds the current source file, extracted text, analysis, and negotiation draft in page memory. Markdown exports are created in the browser. Account storage defaults to local SQLite at `data/legalmind.sqlite`. Set `DATABASE_URL` to use managed PostgreSQL instead. Both store account email, scrypt password hashes, and hashed session tokens only; contracts, reviews, and chat history are not saved. API responses use `Cache-Control: no-store`; hosting-provider and network retention depend on deployment configuration. See `docs/security/PRIVACY-AND-DATA-FLOW.md` before changing this flow.
 - PDF findings include a source-page reference when the matched text follows an extracted page marker; DOCX findings do not include page numbers. The analyzer uses rule-based matching only. Jurisdiction selection does not change findings; it selects from a small, manually curated source registry for mapped topics. Citations are research leads, not a legal conclusion that a clause is valid, invalid, or breached. Source status and known version limits are shown with each reference; there is no automatic law update or full-text search.
 - Run `npm run evaluate:analysis` to check English and Arabic phrase coverage against synthetic positive/negative cases and the two ground-truth fixtures. See `docs/evaluation/ANALYSIS.md` for scope and limits.
 - Synthetic Arabic/English fixtures and a manual OCR checklist are in `docs/evaluation/CHECKLIST.md`. Regenerate fixtures with `python scripts/create_synthetic_contract_fixtures.py` (requires the documented Python packages and Arial fonts).
@@ -37,3 +38,10 @@ See [SECURITY.md](SECURITY.md) for the private vulnerability-reporting process.
 npm run build
 npm start
 ```
+
+## Local accounts
+
+- Create and sign in from the account button in the header. Passwords are scrypt-hashed, session tokens are stored only as SHA-256 hashes, and sign-in is limited after repeated attempts.
+- The optional Remember me checkbox keeps the browser signed in for 30 days; without it, the session cookie expires when the browser closes and the server session expires after 24 hours.
+- Without `DATABASE_URL`, the database is created at `data/legalmind.sqlite` (override with `LEGALMIND_DB_PATH`). The `data/` directory is excluded from Git. With `DATABASE_URL`, account and session data use PostgreSQL.
+- The SQLite fallback is for local development on one persistent server. The PostgreSQL adapter is designed for a managed database set through a server-only `DATABASE_URL`. To preserve local users, run `npm run db:migrate-local-accounts` against an empty PostgreSQL database before switching the app to that URL. It migrates account hashes and active sessions, not contract or chat data. There is no email verification or password-reset flow; complete tenant-isolation, recovery, retention, and security reviews before public hosting.

@@ -5,6 +5,7 @@ import mammoth from "mammoth";
 import { createWorker, OEM } from "tesseract.js";
 import { getDocumentProxy, renderPageAsImage } from "unpdf";
 import { readBoundedRequestBody } from "@/lib/request-body";
+import { findOcrReviewWarnings } from "@/lib/ocr-review";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -24,6 +25,7 @@ type PageTextProvenance = { pageNumber: number; source: "text-layer" | "ocr" | "
 type ExtractedContent = {
   text: string;
   pageProvenance: PageTextProvenance[] | null;
+  ocrReviewWarnings: ReturnType<typeof findOcrReviewWarnings>;
   pageCount: number | null;
   truncated: boolean;
   needsOcr: boolean;
@@ -109,6 +111,7 @@ async function extractPdf(bytes: Uint8Array, ocrLanguage: string): Promise<Extra
   const confidenceScores: number[] = [];
   const ocrPageNumbers: number[] = [];
   const pageProvenance: PageTextProvenance[] = [];
+  const ocrReviewPages: Array<{ pageNumber: number; text: string }> = [];
   try {
     if (pdf.numPages > MAX_PDF_PAGES) {
       throw new Error("This PDF has more than 200 pages. Split it into smaller files and try again.");
@@ -175,6 +178,7 @@ async function extractPdf(bytes: Uint8Array, ocrLanguage: string): Promise<Extra
           const ocrText = result.data.text.trim();
           if (ocrText) {
             chunks.push(`\n${ocrText}\n`);
+            ocrReviewPages.push({ pageNumber, text: ocrText });
             characterCount += ocrText.length;
             pageSource = pageTextLength > 0 ? "text-layer+ocr" : "ocr";
           }
@@ -195,6 +199,7 @@ async function extractPdf(bytes: Uint8Array, ocrLanguage: string): Promise<Extra
     return {
       text: text.slice(0, MAX_EXTRACTED_CHARACTERS),
       pageProvenance,
+      ocrReviewWarnings: findOcrReviewWarnings(ocrReviewPages),
       pageCount: pdf.numPages,
       truncated: truncated || characterCount > MAX_EXTRACTED_CHARACTERS,
       needsOcr: text.length === 0,
@@ -222,6 +227,7 @@ async function extractDocx(bytes: Uint8Array): Promise<ExtractedContent> {
   return {
     text: source.slice(0, MAX_EXTRACTED_CHARACTERS),
     pageProvenance: null,
+    ocrReviewWarnings: [],
     pageCount: null,
     truncated,
     needsOcr: source.length === 0,

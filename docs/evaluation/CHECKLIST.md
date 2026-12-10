@@ -39,7 +39,7 @@ The English response should report OCR on page 2 only. The Arabic response shoul
 
 - English mixed PDF: HTTP 200; only page 2 was OCRed. The digital page retained the test date, amount, and percentages. The English OCR page retained the key payment, ownership, and deadline terms after removing a decorative dark header that produced OCR noise.
 - Arabic scanned PDF: HTTP 200; pages 1 and 2 were OCRed in both Arabic-only and Arabic + English modes. Dates, the `24,500` amount, `5` business days, and `14` calendar days were recognized. Arabic-only misread the Latin `PNG` and `SVG` labels; Arabic + English recognized those labels.
-- **Known accuracy failure:** both Arabic language settings read `50%` as `9650` on page 1. The average confidence signal was still about `91/100` and did not flag the error. Treat OCR confidence as diagnostic metadata only; verify every amount, date, name, and negation against the original. Do not pass this Arabic fixture until the percentage is recovered correctly or the UI adds a reliable field-level warning.
+- **Known accuracy failure:** both Arabic language settings read `50%` as `9650` on page 1. The average confidence signal was still about `91/100` and did not flag the error. Treat OCR confidence as diagnostic metadata only; verify every amount, date, name, and negation against the original. The UI now adds a targeted field-level warning when OCR repeats the same long number in Arabic payment wording. This is a review prompt only: it does not recover or correct the percentage. Keep the fixture marked as an OCR accuracy failure until `50%` is recognized correctly.
 - CER/WER have not been calculated. The results below are manual observations from this tiny synthetic fixture set, not product accuracy evidence.
 
 ## Results record
@@ -48,7 +48,7 @@ The English response should report OCR on page 2 only. The Arabic response shoul
 | --- | --- | --- | --- | --- | --- | --- |
 | English, page 1 (digital) | N/A | N/A | Key sample fields correct | Not measured | N/A | First pass |
 | English, page 2 (scan) | English | 2 | Key sample fields visually correct | Not measured | 95/100 signal | |
-| Arabic, pages 1-2 (scan) | Arabic | 1, 2 | `50%` misread as `9650`; Latin labels misread | Not measured | 91/100 signal | Fail |
-| Arabic, pages 1-2 (scan) | Arabic + English | 1, 2 | `50%` misread as `9650`; Latin labels correct | Not measured | 91/100 signal | Fail |
+| Arabic, pages 1-2 (scan) | Arabic | 1, 2 | `50%` misread as `9650`; Latin labels misread | Not measured | 91/100 signal | OCR accuracy fail; field-level review warning prompts source check |
+| Arabic, pages 1-2 (scan) | Arabic + English | 1, 2 | `50%` misread as `9650`; Latin labels correct | Not measured | 91/100 signal | OCR accuracy fail; field-level review warning prompts source check |
 
 CER and WER should be calculated after documented normalization (at minimum whitespace; for Arabic, decide in advance how to handle optional diacritics and character variants). Exclude the clearly labeled synthetic fixture banners, footer, and `[Page N]` markers from body-text scoring. Keep digital extraction and OCR scores separate. This tiny synthetic set is a smoke-check only; it cannot support product-level accuracy claims. Expand it with licensed or synthetic variations and qualified legal review before relying on analysis results.

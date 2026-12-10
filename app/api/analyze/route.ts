@@ -2,6 +2,9 @@ import { analyzeContract, type AnalysisLanguage } from "@/lib/legal-analysis";
 import { getLegalReferences, LEGAL_SOURCE_CATALOG_VERSION, type Jurisdiction } from "@/lib/legal-sources";
 import { extractContractFacts } from "@/lib/contract-facts";
 import { extractObligationCandidates } from "@/lib/contract-obligations";
+import { extractContractSections } from "@/lib/contract-structure";
+import { extractPartyCandidates } from "@/lib/contract-parties";
+import { extractContractJurisdictionTerms } from "@/lib/contract-jurisdiction-terms";
 import { getLegalResearchVerification } from "@/lib/legal-research-verification";
 import { readBoundedRequestBody } from "@/lib/request-body";
 
@@ -48,6 +51,9 @@ export async function POST(request: Request) {
   const findings = analyzeContract(text, language as AnalysisLanguage);
   const contractFacts = extractContractFacts(text, language as AnalysisLanguage);
   const obligations = extractObligationCandidates(text, contractFacts);
+  const sections = extractContractSections(text);
+  const parties = extractPartyCandidates(text);
+  const jurisdictionTerms = extractContractJurisdictionTerms(text);
   const legalReferences = getLegalReferences(jurisdiction as Jurisdiction, findings.map((finding) => finding.id));
   const legalResearchVerification = getLegalResearchVerification(jurisdiction as Jurisdiction, findings.map((finding) => finding.id));
   return jsonResponse({
@@ -56,6 +62,9 @@ export async function POST(request: Request) {
     findings,
     contractFacts,
     obligations,
+    sections,
+    parties,
+    jurisdictionTerms,
     legalReferences,
     legalSourceCatalogVersion: LEGAL_SOURCE_CATALOG_VERSION,
     legalResearchVerification,
