@@ -44,6 +44,7 @@ export function extractContractJurisdictionTerms(text: string): ContractJurisdic
         pageNumber: pageNumberFor(text, startOffset),
         startOffset,
         endOffset: startOffset + match[0].length,
+        possibleConflict: false,
       });
       if (results.length >= MAX_TERMS) break;
     }

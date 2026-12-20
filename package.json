@@ -11,6 +11,7 @@
     "start": "next start",
     "lint": "eslint .",
     "evaluate:analysis": "node scripts/evaluate-legal-analysis.cjs",
+    "test": "node scripts/test-platform.cjs",
     "db:migrate-local-accounts": "node scripts/migrate-auth-sqlite-to-postgres.cjs"
   },
   "dependencies": {

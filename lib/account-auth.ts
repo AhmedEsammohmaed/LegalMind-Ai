@@ -24,7 +24,7 @@ const globalDb = globalThis as AccountGlobal;
 
 function database() {
   if (globalDb.legalMindAuthDb) return globalDb.legalMindAuthDb;
-  const file = resolve(process.env.LEGALMIND_DB_PATH || "data/legalmind.sqlite");
+  const file = resolve(/*turbopackIgnore: true*/ process.env.LEGALMIND_DB_PATH || "data/legalmind.sqlite");
   mkdirSync(dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
   db.exec("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;");
@@ -140,6 +140,20 @@ export function allowAuthAttempt(key: string) {
   if (current.count >= 8) return false;
   current.count += 1;
   return true;
+}
+
+export function getSqliteDatabase() {
+  return database();
+}
+
+export function getPostgresPool() {
+  return postgresPool();
+}
+
+export async function ensureAuthPostgresSchema() {
+  const pg = postgresPool();
+  if (pg) await ensurePostgresSchema(pg);
+  return pg;
 }
 
 export async function createAccount(email: string, password: string) {

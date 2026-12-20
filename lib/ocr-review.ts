@@ -16,7 +16,7 @@ export function findOcrReviewWarnings(
       const evidence = [lines[index], lines[index + 1] ?? ""].join(" ").trim().slice(0, 280);
       if (!/[^\u0000-\u00ff]/u.test(evidence)) continue;
       if (!/(?:يدفع|يسدد|تسدد|سداد|الأتعاب|الدفعة)/u.test(evidence)) continue;
-      const numbers = evidence.match(/[0-9٠-٩]{4,}/gu) ?? [];
+      const numbers: string[] = evidence.match(/[0-9٠-٩]{4,}/gu) ?? [];
       const repeated = numbers.find((value, numberIndex) => numbers.indexOf(value) !== numberIndex);
       if (!repeated) continue;
       warnings.push({

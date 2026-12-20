@@ -1,9 +1,14 @@
 "use client";
 
-import { ChangeEvent, DragEvent, useEffect, useRef, useState } from "react";
+import { ChangeEvent, DragEvent, useCallback, useEffect, useRef, useState } from "react";
 import { ContractChat } from "@/app/components/contract-chat";
 import { GeneralChat } from "@/app/components/general-chat";
 import { AccountControl } from "@/app/components/account-control";
+import { ContractCreator } from "@/app/components/contract-creator";
+import { MyContracts } from "@/app/components/my-contracts";
+import { DownloadedReports } from "@/app/components/downloaded-reports";
+import type { ContractFormData } from "@/lib/contract-generator";
+import { openReviewReportPdfPrint } from "@/lib/pdf-export";
 
 const paths = {
   scale: <><path d="m12 3 8 4-8 4-8-4 8-4Z"/><path d="m4 7 8 4 8-4M4 7v5l8 4 8-4v-5M4 12v5l8 4 8-4v-5"/></>,
@@ -66,12 +71,15 @@ export default function Home() {
   const [analysisError, setAnalysisError] = useState("");
   const [isExtracting, setIsExtracting] = useState(false);
   const [extractError, setExtractError] = useState("");
-  const [workspaceMode, setWorkspaceMode] = useState<"choose" | "create" | "review" | "chat">("choose");
-  const [draftTitle, setDraftTitle] = useState("Service Agreement");
-  const [draftType, setDraftType] = useState("Freelance services");
-  const [draftParties, setDraftParties] = useState("");
-  const [draftTerms, setDraftTerms] = useState("");
+  const [workspaceMode, setWorkspaceMode] = useState<"choose" | "create" | "review" | "chat" | "contracts" | "reports">("choose");
+  const [currentUser, setCurrentUser] = useState<{ id: string; email: string } | null>(null);
+  const [authOpenSignal, setAuthOpenSignal] = useState(0);
+  const [creatorInitialContract, setCreatorInitialContract] = useState<{ id: string; formData: ContractFormData } | null>(null);
+  const [creatorKey, setCreatorKey] = useState(0);
   const [mobileNav, setMobileNav] = useState(false);
+  const handleUserChange = useCallback((user: { id: string; email: string } | null) => {
+    setCurrentUser(user);
+  }, []);
   const [copied, setCopied] = useState<string | null>(null);
   const [fileError, setFileError] = useState("");
   const [negotiationOpen, setNegotiationOpen] = useState(false);
@@ -237,15 +245,73 @@ export default function Home() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function downloadContractDraft() {
-    const content = `# ${draftTitle.trim() || "Contract draft"}\n\nContract type: ${draftType}\n\nParties and details\n${draftParties.trim() || "Add the names and details of the parties."}\n\nKey terms\n${draftTerms.trim() || "Add the agreed scope, payment, dates, responsibilities, and termination terms."}\n\n---\nDraft for discussion only. This is not a lawyer-reviewed contract. Have qualified local counsel review it before signing.`;
-    const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${(draftTitle.trim() || "contract-draft").replace(/[^a-z0-9-_]+/gi, "-").replace(/^-|-$/g, "")}.md`;
-    link.click();
-    URL.revokeObjectURL(url);
+  function computeMissingClauses(result: AnalysisResult): string[] {
+    const isAr = result.language === "ar";
+    const foundIds = new Set(result.findings.map((f) => f.id));
+    const hasParties = result.parties.length > 0;
+    const hasPayment = result.contractFacts.some((f) => f.category === "amount" || f.category === "payment-period");
+    const hasDates = result.contractFacts.some((f) => f.category === "date");
+    const missing: string[] = [];
+    if (!hasParties) missing.push(isAr ? "أسماء وتفاصيل الأطراف واضحة" : "Clear party names and identification details");
+    if (!hasPayment) missing.push(isAr ? "قيمة المقابل المالي أو شروط الدفع" : "Payment amount or payment schedule terms");
+    if (!hasDates) missing.push(isAr ? "تواريخ البدء أو الانتهاء أو التسليم" : "Start, end, or delivery dates");
+    if (!foundIds.has("termination")) missing.push(isAr ? "بند إنهاء العقد ومدة الإخطار" : "Termination rights and notice period");
+    if (!foundIds.has("confidentiality")) missing.push(isAr ? "بند السرية وحماية المعلومات" : "Confidentiality / non-disclosure clause");
+    if (!foundIds.has("ownership")) missing.push(isAr ? "بند ملكية حقوق الملكية الفكرية" : "Intellectual property ownership clause");
+    if (!foundIds.has("disputes") && result.jurisdictionTerms.length === 0) missing.push(isAr ? "بند القانون الواجب التطبيق وتسوية المنازعات" : "Governing law and dispute resolution clause");
+    return missing;
+  }
+
+  async function logReviewReport(fileName: string, summary: string, payload: Record<string, unknown>) {
+    if (!currentUser) return;
+    try {
+      await fetch("/api/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reportType: "review",
+          fileName,
+          jurisdiction: analysis?.jurisdiction ?? jurisdiction,
+          language: analysis?.language ?? "en",
+          summary,
+          payload,
+        }),
+      });
+    } catch {
+      // Non-blocking
+    }
+  }
+
+  function downloadReviewPdf() {
+    if (!analysis || !extraction) return;
+    const missingClauses = computeMissingClauses(analysis);
+    const payload = {
+      fileName: extraction.fileName,
+      jurisdiction: analysis.jurisdiction,
+      language: analysis.language,
+      summary: analysis.summary,
+      catalogVersion: analysis.legalSourceCatalogVersion,
+      missingClauses,
+      importantDates: analysis.contractFacts.filter((f) => f.category === "date").map((f) => ({ label: f.label, value: f.value, pageNumber: f.pageNumber })),
+      paymentFacts: analysis.contractFacts.filter((f) => f.category === "amount" || f.category === "payment-period").map((f) => ({ label: f.label, value: f.value, pageNumber: f.pageNumber })),
+      findings: analysis.findings.map((f) => {
+        const refEntry = analysis.legalReferences.find((entry) => entry.findingId === f.id);
+        return {
+          title: f.title,
+          category: f.category,
+          evidence: f.evidence,
+          explanation: f.explanation,
+          question: f.question,
+          pageNumber: f.pageNumber,
+          references: (refEntry?.references ?? []).map((r) => ({ title: r.title, citation: r.citation, url: r.url, checkedOn: r.checkedOn })),
+        };
+      }),
+      disclaimer: analysis.disclaimer,
+    };
+    const opened = openReviewReportPdfPrint(payload);
+    if (opened) {
+      void logReviewReport(`${extraction.fileName}-review.pdf`, analysis.summary, { reviewPdf: payload });
+    }
   }
 
   function downloadNegotiationBrief() {
@@ -351,15 +417,110 @@ export default function Home() {
       <aside className={`sidebar ${mobileNav ? "sidebar-open" : ""}`}>
         <a className="brand" href="#home" aria-label="LegalMind home"><span className="brand-mark"><Icon name="scale" size={22}/></span><span>legal<span className="brand-light">mind</span><small>LEGAL CLARITY, MADE SIMPLE</small></span></a>
         <div className="workspace-label">WORKSPACE</div>
-        <nav className="primary-nav" aria-label="Main navigation"><button className={`nav-link nav-button ${workspaceMode === "choose" ? "active" : ""}`} onClick={() => { setWorkspaceMode("choose"); setShowReport(false); }}><Icon name="home"/>Overview</button><button className={`nav-link nav-button ${workspaceMode === "create" ? "active" : ""}`} onClick={() => setWorkspaceMode("create")}><Icon name="plus"/>Create contract</button><button className={`nav-link nav-button ${workspaceMode === "review" || showReport || extraction ? "active" : ""}`} onClick={() => { setWorkspaceMode("review"); setShowReport(false); }}><Icon name="file"/>Review contract</button><button className={`nav-link nav-button ${workspaceMode === "chat" ? "active" : ""}`} onClick={() => setWorkspaceMode("chat")}><Icon name="chat"/>AI chat</button><a className="nav-link" href="#review-guide"><Icon name="clock"/>Review guide</a></nav>
-        <div className="sidebar-bottom"><div className="privacy-card"><span className="privacy-icon"><Icon name="shield" size={18}/></span><strong>Database-backed accounts</strong><p>Account records are stored in the configured database. Contracts and reviews are not saved.</p><span className="privacy-more">Database access stays on the server</span></div><a className="nav-link settings-link" href="#privacy"><Icon name="shield"/>Privacy &amp; security</a></div>
+        <nav className="primary-nav" aria-label="Main navigation">
+          <button className={`nav-link nav-button ${workspaceMode === "choose" ? "active" : ""}`} onClick={() => { setWorkspaceMode("choose"); setShowReport(false); setMobileNav(false); }}><Icon name="home"/>Overview</button>
+          <button className={`nav-link nav-button ${workspaceMode === "create" ? "active" : ""}`} onClick={() => { setCreatorInitialContract(null); setCreatorKey((k) => k + 1); setWorkspaceMode("create"); setShowReport(false); setMobileNav(false); }}><Icon name="plus"/>Create contract</button>
+          <button className={`nav-link nav-button ${workspaceMode === "review" || showReport || extraction ? "active" : ""}`} onClick={() => { setWorkspaceMode("review"); setShowReport(false); setMobileNav(false); }}><Icon name="file"/>Review contract</button>
+          <button className={`nav-link nav-button ${workspaceMode === "chat" ? "active" : ""}`} onClick={() => { setWorkspaceMode("chat"); setShowReport(false); setMobileNav(false); }}><Icon name="chat"/>AI legal chat</button>
+          <button className={`nav-link nav-button ${workspaceMode === "contracts" ? "active" : ""}`} onClick={() => { setWorkspaceMode("contracts"); setShowReport(false); setMobileNav(false); }}><Icon name="scale"/>My contracts</button>
+          <button className={`nav-link nav-button ${workspaceMode === "reports" ? "active" : ""}`} onClick={() => { setWorkspaceMode("reports"); setShowReport(false); setMobileNav(false); }}><Icon name="clock"/>Downloaded reports</button>
+        </nav>
+        <div className="sidebar-bottom"><div className="privacy-card"><span className="privacy-icon"><Icon name="shield" size={18}/></span><strong>Consent-first storage</strong><p>Accounts use secure hashed sessions. Contracts and chats are stored only when you opt in.</p><span className="privacy-more">Supabase Postgres or local SQLite</span></div><a className="nav-link settings-link" href="#privacy"><Icon name="shield"/>Privacy &amp; security</a></div>
       </aside>
 
       <section className="main-panel" id="home">
-        <header className="topbar"><button className="mobile-menu" aria-label="Toggle navigation" onClick={() => setMobileNav(!mobileNav)}><Icon name="menu"/></button><div className="breadcrumb">Workspace <span>/</span> <strong>{showReport ? "Contract report" : extraction ? "Extracted text" : workspaceMode === "chat" ? "AI chat" : workspaceMode === "review" ? "Contract review" : "Choose a workspace"}</strong></div><div className="topbar-right"><span className="secure-status"><i/> Prototype</span><button className="help-link" onClick={() => document.getElementById("help")?.scrollIntoView({ behavior: "smooth" })}>Help center <span>↗</span></button><AccountControl/></div></header>
+        <header className="topbar"><button className="mobile-menu" aria-label="Toggle navigation" onClick={() => setMobileNav(!mobileNav)}><Icon name="menu"/></button><div className="breadcrumb">Workspace <span>/</span> <strong>{showReport ? "Contract report" : extraction ? "Extracted text" : workspaceMode === "chat" ? "AI legal chat" : workspaceMode === "create" ? "Create contract" : workspaceMode === "contracts" ? "My contracts" : workspaceMode === "reports" ? "Downloaded reports" : workspaceMode === "review" ? "Contract review" : "Dashboard"}</strong></div><div className="topbar-right"><span className="secure-status"><i/> {currentUser ? "Signed in" : "Guest mode"}</span><button className="help-link" onClick={() => document.getElementById("help")?.scrollIntoView({ behavior: "smooth" })}>Help center <span>↗</span></button><AccountControl onUserChange={handleUserChange} openSignal={authOpenSignal}/></div></header>
 
         <div className={`content ${showReport || extraction ? "report-content" : ""}`}>
-          {workspaceMode === "choose" ? <section className="mode-picker"><div className="welcome-row"><div><div className="eyebrow"><span className="eyebrow-line"/> YOUR LEGALMIND WORKSPACE</div><h1>How can we<br className="desktop-break"/> <em>help today?</em></h1><p className="welcome-copy">Create a first draft, review a contract you already have, or ask LegalMind a question.</p></div><div className="welcome-stamp"><div className="stamp-icon"><Icon name="scale" size={25}/></div><div><strong>LegalMind AI</strong><span>Clarity for your next step</span></div></div></div><div className="mode-cards"><button className="mode-card" onClick={() => setWorkspaceMode("create")}><span className="mode-card-icon"><Icon name="plus" size={25}/></span><span className="step-label"><span>01</span> NEW CONTRACT</span><strong>Create a contract draft</strong><span>Enter the parties and key terms, then download an editable draft to review with a lawyer.</span><span className="mode-card-action">Start a contract draft <Icon name="arrow" size={17}/></span></button><button className="mode-card" onClick={() => setWorkspaceMode("review")}><span className="mode-card-icon"><Icon name="file" size={25}/></span><span className="step-label"><span>02</span> EXISTING CONTRACT</span><strong>Review a contract</strong><span>Upload a PDF or DOCX, extract text, screen selected clauses, and download the review report.</span><span className="mode-card-action">Choose a contract to review <Icon name="arrow" size={17}/></span></button></div><div className="mode-cards"><button className="mode-card mode-card-compact" onClick={() => setWorkspaceMode("chat")}><span className="mode-card-icon"><Icon name="chat" size={23}/></span><strong>Chat with AI</strong><span>Ask a general question without uploading a contract.</span><span className="mode-card-action">Start an AI chat <Icon name="arrow" size={17}/></span></button></div><p className="mode-note"><Icon name="shield" size={16}/> AI output is a starting point. Avoid sharing confidential or identifying information and have legal documents reviewed by qualified counsel.</p></section> : workspaceMode === "create" ? <><button className="back-link" onClick={() => setWorkspaceMode("choose")}><Icon name="back" size={17}/> Back to choices</button><section className="welcome-row"><div><div className="eyebrow"><span className="eyebrow-line"/> CONTRACT WORKSPACE</div><h1>Create a contract<br/><em>draft.</em></h1><p className="welcome-copy">Organize the business terms, then download an editable Markdown draft. This tool does not generate legal wording.</p></div></section><section className="contract-facts-card draft-form"><label>Draft title<input value={draftTitle} maxLength={100} onChange={(event) => setDraftTitle(event.target.value)}/></label><label>Contract type<select value={draftType} onChange={(event) => setDraftType(event.target.value)}><option>Freelance services</option><option>Consulting services</option><option>Non-disclosure agreement</option><option>Sale of goods</option><option>Other</option></select></label><label>Parties and details<textarea value={draftParties} onChange={(event) => setDraftParties(event.target.value)} rows={5} maxLength={5000} placeholder="Who is involved? Add names, roles, and contact details you want included."/></label><label>Key terms<textarea value={draftTerms} onChange={(event) => setDraftTerms(event.target.value)} rows={7} maxLength={10000} placeholder="Describe the scope, payment, deadlines, responsibilities, and how either party can end the agreement."/></label><button className="primary-button" disabled={!draftTitle.trim() || !draftParties.trim() || !draftTerms.trim()} onClick={downloadContractDraft}>Download editable draft <Icon name="arrow" size={17}/></button><p className="fact-limit-note">Your draft is prepared in this browser and is not saved to your account. It is a business-terms outline, not a finished legal contract.</p></section></> : workspaceMode === "chat" ? <><button className="back-link" onClick={() => setWorkspaceMode("choose")}><Icon name="back" size={17}/> Back to choices</button><section className="welcome-row"><div><div className="eyebrow"><span className="eyebrow-line"/> GENERAL ASSISTANT</div><h1>Ask LegalMind<br/><em>anything.</em></h1><p className="welcome-copy">A general AI conversation for questions and ideas. This chat does not review an uploaded contract.</p></div></section><GeneralChat/></> : !showReport && !extraction ? <>
+          {workspaceMode === "choose" ? (
+            <section className="mode-picker">
+              <div className="welcome-row">
+                <div>
+                  <div className="eyebrow"><span className="eyebrow-line"/> {currentUser ? `WELCOME BACK` : "YOUR LEGALMIND WORKSPACE"}</div>
+                  <h1>How can we<br className="desktop-break"/> <em>help today?</em></h1>
+                  <p className="welcome-copy">Create structured contracts, review uploaded PDF/DOCX agreements, chat with LegalMind AI, and manage your saved documents.</p>
+                </div>
+                <div className="welcome-stamp"><div className="stamp-icon"><Icon name="scale" size={25}/></div><div><strong>LegalMind AI</strong><span>{currentUser ? currentUser.email : "Egypt & UAE contract platform"}</span></div></div>
+              </div>
+              <div className="mode-cards">
+                <button className="mode-card" onClick={() => { setCreatorInitialContract(null); setCreatorKey((k) => k + 1); setWorkspaceMode("create"); }}>
+                  <span className="mode-card-icon"><Icon name="plus" size={25}/></span>
+                  <span className="step-label"><span>01</span> NEW CONTRACT</span>
+                  <strong>Create Contract</strong>
+                  <span>Build Freelance, Employment, Service, NDA, Rental, Commercial, or Sale agreements with numbered clauses and PDF export.</span>
+                  <span className="mode-card-action">Start contract creator <Icon name="arrow" size={17}/></span>
+                </button>
+                <button className="mode-card" onClick={() => setWorkspaceMode("review")}>
+                  <span className="mode-card-icon"><Icon name="file" size={25}/></span>
+                  <span className="step-label"><span>02</span> EXISTING CONTRACT</span>
+                  <strong>Review Contract</strong>
+                  <span>Upload PDF or DOCX, run Arabic/English OCR, screen key &amp; missing clauses, and download PDF review reports.</span>
+                  <span className="mode-card-action">Upload &amp; review <Icon name="arrow" size={17}/></span>
+                </button>
+              </div>
+              <div className="dashboard-secondary-grid">
+                <button className="mode-card mode-card-compact" onClick={() => setWorkspaceMode("chat")}>
+                  <span className="mode-card-icon"><Icon name="chat" size={23}/></span>
+                  <strong>AI Legal Chat</strong>
+                  <span>Continuous Arabic/English chat with history and retry support.</span>
+                  <span className="mode-card-action">Open chat <Icon name="arrow" size={17}/></span>
+                </button>
+                <button className="mode-card mode-card-compact" onClick={() => setWorkspaceMode("contracts")}>
+                  <span className="mode-card-icon"><Icon name="scale" size={23}/></span>
+                  <strong>My Contracts</strong>
+                  <span>Access, edit, export, or delete contracts saved to your account.</span>
+                  <span className="mode-card-action">View saved contracts <Icon name="arrow" size={17}/></span>
+                </button>
+                <button className="mode-card mode-card-compact" onClick={() => setWorkspaceMode("reports")}>
+                  <span className="mode-card-icon"><Icon name="clock" size={23}/></span>
+                  <strong>Downloaded Reports</strong>
+                  <span>Reopen your exported review reports and contract PDFs anytime.</span>
+                  <span className="mode-card-action">View reports <Icon name="arrow" size={17}/></span>
+                </button>
+              </div>
+              <p className="mode-note"><Icon name="shield" size={16}/> LegalMind provides structured drafting and screening support — not legal advice. Have qualified local counsel review contracts before signing.</p>
+            </section>
+          ) : workspaceMode === "create" ? (
+            <>
+              <button className="back-link" onClick={() => setWorkspaceMode("choose")}><Icon name="back" size={17}/> Back to dashboard</button>
+              <section className="welcome-row"><div><div className="eyebrow"><span className="eyebrow-line"/> GUIDED CONTRACT CREATOR</div><h1>Create a professional<br/><em>contract draft.</em></h1><p className="welcome-copy">Collect every essential detail, preview numbered clauses with legal source citations, flag missing fields, and export a polished PDF.</p></div></section>
+              <ContractCreator
+                key={creatorKey}
+                signedIn={Boolean(currentUser)}
+                initialContract={creatorInitialContract}
+                onRequireSignIn={() => setAuthOpenSignal((n) => n + 1)}
+              />
+            </>
+          ) : workspaceMode === "chat" ? (
+            <>
+              <button className="back-link" onClick={() => setWorkspaceMode("choose")}><Icon name="back" size={17}/> Back to dashboard</button>
+              <section className="welcome-row"><div><div className="eyebrow"><span className="eyebrow-line"/> AI LEGAL ASSISTANT</div><h1>Ask LegalMind<br/><em>anything.</em></h1><p className="welcome-copy">Continuous bilingual AI chat with history, retry support, and transparent provider limits.</p></div></section>
+              <GeneralChat signedIn={Boolean(currentUser)}/>
+            </>
+          ) : workspaceMode === "contracts" ? (
+            <>
+              <button className="back-link" onClick={() => setWorkspaceMode("choose")}><Icon name="back" size={17}/> Back to dashboard</button>
+              <section className="welcome-row"><div><div className="eyebrow"><span className="eyebrow-line"/> CONTRACT VAULT</div><h1>My <em>contracts.</em></h1><p className="welcome-copy">Manage contracts you explicitly chose to store in your private account database.</p></div></section>
+              <MyContracts
+                signedIn={Boolean(currentUser)}
+                onRequireSignIn={() => setAuthOpenSignal((n) => n + 1)}
+                onOpenInCreator={(contract) => {
+                  setCreatorInitialContract(contract);
+                  setCreatorKey((k) => k + 1);
+                  setWorkspaceMode("create");
+                }}
+              />
+            </>
+          ) : workspaceMode === "reports" ? (
+            <>
+              <button className="back-link" onClick={() => setWorkspaceMode("choose")}><Icon name="back" size={17}/> Back to dashboard</button>
+              <section className="welcome-row"><div><div className="eyebrow"><span className="eyebrow-line"/> REPORT ARCHIVE</div><h1>Downloaded <em>reports.</em></h1><p className="welcome-copy">History of review reports and contract drafts exported while signed in.</p></div></section>
+              <DownloadedReports
+                signedIn={Boolean(currentUser)}
+                onRequireSignIn={() => setAuthOpenSignal((n) => n + 1)}
+              />
+            </>
+          ) : !showReport && !extraction ? <>
             <section className="welcome-row"><div><div className="eyebrow"><span className="eyebrow-line"/> YOUR CONTRACT, CLEARER</div><h1>Know what you’re<br className="desktop-break"/> <em>signing.</em></h1><p className="welcome-copy">Extract a PDF or DOCX, review the text, then run a bilingual first-pass clause screen with linked legal-source leads.</p></div><div className="welcome-stamp"><div className="stamp-icon"><Icon name="scale" size={25}/></div><div><strong>Made for freelancers</strong><span>Starting with Egypt</span></div></div></section>
             <section className="review-card" id="review"><div className="card-heading"><div><div className="step-label"><span>01</span> START A REVIEW</div><h2>Let’s look at your contract.</h2><p>Upload a document to extract its text and screen selected clause topics.</p></div><div className="document-illustration"><div className="doc-back"/><div className="doc-front"><span/><span/><span/><b/></div><div className="doc-check"><Icon name="check" size={15}/></div></div></div>
               <div className={`upload-zone ${dragging ? "dragging" : ""} ${file ? "has-file" : ""}`} onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}><input ref={inputRef} className="visually-hidden" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={onFileChange}/>{file ? <><div className="upload-icon file-ready"><Icon name="file" size={22}/></div><div className="upload-text"><strong>{file.name}</strong><span>{(file.size / (1024 * 1024)).toFixed(2)} MB · Ready to send to this app</span></div><button className="remove-file" onClick={() => { setFile(null); setExtraction(null); if (inputRef.current) inputRef.current.value = ""; }} aria-label="Remove selected file"><Icon name="close" size={17}/></button></> : <><div className="upload-icon"><Icon name="upload" size={21}/></div><div className="upload-text"><strong>Drop your contract here, or <button className="browse-button" onClick={() => inputRef.current?.click()}>browse files</button></strong><span>PDF or DOCX document · Up to 20 MB</span></div></>}</div>
@@ -372,12 +533,21 @@ export default function Home() {
           </> : showReport ? <>
             <button className="back-link" onClick={() => setShowReport(false)}><Icon name="back" size={17}/> {analysis?.language === "ar" ? "العودة إلى النص المستخرج" : "Back to extracted text"}</button>
             {analysis && extraction ? <>
-              <div className="report-title-row"><div><div className="eyebrow"><span className="eyebrow-line"/> {analysis.language === "ar" ? "تقرير مراجعة العقد" : "CONTRACT REVIEW REPORT"}</div><h1>{analysis.language === "ar" ? <>تقرير <em>المراجعة.</em></> : <>Review <em>report.</em></>}</h1><p className="welcome-copy">{analysis.language === "ar" ? "فحص أولي مبني على النص المستخرج من مستندك." : "Initial screening based on text extracted from your document."}</p></div><div className="report-actions"><button className="secondary-button" disabled={!analysis.findings.length} onClick={() => setNegotiationOpen(!negotiationOpen)}>{analysis.language === "ar" ? "إعداد مذكرة تفاوض" : "Prepare negotiation brief"}</button><button className="secondary-button" onClick={downloadReviewReport}>{analysis.language === "ar" ? "تنزيل التقرير" : "Download report"}</button></div></div>
+              <div className="report-title-row"><div><div className="eyebrow"><span className="eyebrow-line"/> {analysis.language === "ar" ? "تقرير مراجعة العقد" : "CONTRACT REVIEW REPORT"}</div><h1>{analysis.language === "ar" ? <>تقرير <em>المراجعة.</em></> : <>Review <em>report.</em></>}</h1><p className="welcome-copy">{analysis.language === "ar" ? "فحص أولي مبني على النص المستخرج من مستندك." : "Initial screening based on text extracted from your document."}</p></div><div className="report-actions"><button className="secondary-button" disabled={!analysis.findings.length} onClick={() => setNegotiationOpen(!negotiationOpen)}>{analysis.language === "ar" ? "إعداد مذكرة تفاوض" : "Prepare negotiation brief"}</button><button className="secondary-button" onClick={downloadReviewReport}>{analysis.language === "ar" ? "تنزيل Markdown" : "Download Markdown"}</button><button className="primary-button" onClick={downloadReviewPdf}>{analysis.language === "ar" ? "تنزيل PDF" : "Download PDF"}</button></div></div>
+              {(() => {
+                const missingClauses = computeMissingClauses(analysis);
+                return missingClauses.length ? (
+                  <div className="preview-missing-box" dir={analysis.language === "ar" ? "rtl" : "ltr"} lang={analysis.language}>
+                    <strong>{analysis.language === "ar" ? "بنود مهمة قد تكون ناقصة أو غير مرصودة:" : "Potentially missing or undetected clauses:"}</strong>
+                    <ul>{missingClauses.map((item) => <li key={item}>{item}</li>)}</ul>
+                  </div>
+                ) : null;
+              })()}
               <div className="processing-notice"><span className="processing-notice-icon"><Icon name="shield" size={17}/></span><div><strong>{analysis.language === "ar" ? "نتائج فحص أولي وليست رأياً قانونياً." : "These are initial screening results, not legal advice."}</strong><p>{analysis.language === "ar" ? "راجع النص الأصلي والمراجع المرتبطة، واستشر محامياً مؤهلاً قبل اتخاذ قرار قانوني." : "Check the original text and linked references, and consult a qualified lawyer before making a legal decision."}</p></div></div>
               <section className="report-meta-card extraction-meta"><div className="report-file-icon"><Icon name="file" size={19}/></div><div className="report-file-name"><strong>{extraction.fileName}</strong><span>{extraction.fileType} · {extraction.text.length.toLocaleString()} {analysis.language === "ar" ? "حرفاً مستخرجاً" : "extracted characters"}</span></div><div className="meta-divider"/><div className="report-law"><span>{analysis.language === "ar" ? "الاختصاص المختار" : "SELECTED JURISDICTION"}</span><strong>{analysis.jurisdiction}</strong></div><div className="report-date"><span>{analysis.language === "ar" ? "لغة التقرير" : "REPORT LANGUAGE"}</span><strong>{analysis.language === "ar" ? "العربية" : "English"}</strong></div></section>
               <section className="analysis-results" dir={analysis.language === "ar" ? "rtl" : "ltr"} lang={analysis.language}>{extraction.ocrReviewWarnings.map((warning) => <div className="ocr-notice" role="alert" key={warning.id}><Icon name="alert" size={17}/><div><strong>{analysis.language === "ar" ? `تحقق من الرقم المتكرر في الصفحة ${warning.pageNumber}` : `Check the repeated number on page ${warning.pageNumber}`}</strong><p>{warning.message}</p><blockquote>{warning.evidence}</blockquote></div></div>)}{analysis.contractFacts.length ? <section className="contract-facts-card"><div className="step-label"><span>02</span> {analysis.language === "ar" ? "قيم مستخرجة" : "EXTRACTED VALUES"}</div><h2>{analysis.language === "ar" ? "تحقق من المبالغ والتواريخ والمهل" : "Check amounts, dates, and payment periods"}</h2><ul>{analysis.contractFacts.map((fact) => <li key={fact.id}><div><strong>{fact.label}: {fact.value}</strong>{fact.pageNumber !== null && <span className="fact-source-page">{analysis.language === "ar" ? `الصفحة ${fact.pageNumber}` : `Page ${fact.pageNumber}`}</span>}</div><p>{analysis.language === "ar" ? "النص المستخرج من المصدر:" : "Original extracted evidence:"} {fact.evidence}</p><label className="fact-correction-label">{analysis.language === "ar" ? "تصحيحك (اختياري)" : "Your correction (optional)"}<input type="text" value={factCorrections[fact.id] ?? ""} onChange={(event) => setFactCorrections((current) => ({ ...current, [fact.id]: event.target.value }))} maxLength={300} placeholder={fact.value}/></label>{factCorrections[fact.id]?.trim() && <p className="fact-correction-value">{analysis.language === "ar" ? "التصحيح الذي أدخلته:" : "Your entered correction:"} {factCorrections[fact.id].trim()}</p>}</li>)}</ul><p className="fact-limit-note">{analysis.language === "ar" ? "هذه قيم مرشحة مستخرجة من النص وليست تأكيداً لمعناها أو انطباقها. راجع المستند الأصلي." : "These are candidate values found in the text, not confirmation of their meaning or applicability. Check the original document."}</p></section> : null}
             {analysis.obligations.length ? <section className="contract-facts-card"><div className="step-label"><span>03</span> {analysis.language === "ar" ? "التزامات مرشحة" : "OBLIGATION CANDIDATES"}</div><h2>{analysis.language === "ar" ? "راجع من يفعل ماذا ومتى" : "Review who does what and when"}</h2><ul>{analysis.obligations.map((item) => <li key={item.id}><div><strong>{item.partyRole}: {item.dutyVerb}</strong>{item.pageNumber !== null && <span className="fact-source-page">{analysis.language === "ar" ? `الصفحة ${item.pageNumber}` : `Page ${item.pageNumber}`}</span>}</div><p>{item.evidence}</p>{item.amountCandidates.length > 0 && <p>{analysis.language === "ar" ? "مبالغ مرشحة" : "Amount candidates"}: {item.amountCandidates.join(", ")}</p>}{item.timingCandidates.length > 0 && <p>{analysis.language === "ar" ? "مواعيد مرشحة" : "Timing candidates"}: {item.timingCandidates.join(", ")}</p>}{item.triggerCandidates.length > 0 && <p>{analysis.language === "ar" ? "عبارات بدء مرشحة" : "Trigger wording"}: {item.triggerCandidates.join(" | ")}</p>}{item.conditionCandidates.length > 0 && <p>{analysis.language === "ar" ? "شروط مرشحة" : "Condition wording"}: {item.conditionCandidates.join(" | ")}</p>}</li>)}</ul><p className="fact-limit-note">{analysis.language === "ar" ? "هذه صياغات مرشحة مستخرجة آلياً وليست تأكيداً للمسؤولية القانونية أو تفسيراً للالتزام. راجع النص الأصلي." : "These are automatically detected candidate wordings, not confirmation or interpretation of legal responsibility. Check the original text."}</p></section> : null}\n            <section className="contract-facts-card"><div className="step-label"><span>04</span> {analysis.language === "ar" ? "هيكل العقد" : "CONTRACT OUTLINE"}</div><h2>{analysis.language === "ar" ? "عناوين الأقسام المكتشفة" : "Detected section headings"}</h2><ul>{analysis.sections.map((section) => <li key={section.id}><div><strong>{section.title}</strong>{section.pageNumber !== null && <span className="fact-source-page">{analysis.language === "ar" ? `الصفحة ${section.pageNumber}` : `Page ${section.pageNumber}`}</span>}</div><p>{section.evidence}</p><span className="fact-source-page">{analysis.language === "ar" ? "موضع النص" : "Text offsets"}: {section.startOffset}–{section.endOffset}</span></li>)}</ul><p className="fact-limit-note">{analysis.language === "ar" ? "العناوين مستخرجة من تنسيق النص فقط؛ قد لا تكون كاملة أو صحيحة. راجع المستند الأصلي." : "Headings are detected from text formatting only; they may be incomplete or incorrect. Check the original document."}</p></section><section className="contract-facts-card"><div className="step-label"><span>05</span> {analysis.language === "ar" ? "الأطراف المرشحة" : "PARTY CANDIDATES"}</div><h2>{analysis.language === "ar" ? "أسماء واردة بجوار تسميات الأطراف" : "Names stated beside party labels"}</h2><ul>{analysis.parties.map((party) => <li key={party.id}><div><strong>{party.roleLabel}: {party.value}</strong>{party.pageNumber !== null && <span className="fact-source-page">{analysis.language === "ar" ? `الصفحة ${party.pageNumber}` : `Page ${party.pageNumber}`}</span>}</div><p>{party.evidence}</p><span className="fact-source-page">{analysis.language === "ar" ? "موضع النص" : "Text offsets"}: {party.startOffset}–{party.endOffset}</span></li>)}</ul><p className="fact-limit-note">{analysis.language === "ar" ? "هذه أسماء مرشحة واردة بالنص وليست تحققاً من الهوية أو الصفة القانونية. راجع المستند الأصلي." : "These are candidate names stated in the text, not verification of identity or legal capacity. Check the original document."}</p></section>{analysis.jurisdictionTerms.length > 0 && <section className="contract-facts-card"><div className="step-label"><span>06</span> LAW AND FORUM WORDING</div><h2>Terms stated in the document</h2>{analysis.jurisdictionTerms.some((term) => term.possibleConflict) && <div className="ocr-notice" role="alert">{analysis.language === "ar" ? "توجد صياغات مختلفة للقانون الحاكم أو المحكمة. راجع كل موضع في سياقه؛ هذا تنبيه نصي وليس تحديداً لتعارض قانوني." : "The document contains differing governing-law or forum wording. Review each cited passage in context; this is not a legal conflict determination."}</div>}<ul>{analysis.jurisdictionTerms.map((term) => <li key={term.id}><div><strong>{term.type}: {term.value}</strong>{term.pageNumber !== null && <span className="fact-source-page">Page {term.pageNumber}</span>}</div><p>{term.evidence}</p><span className="fact-source-page">Text offsets: {term.startOffset}–{term.endOffset}</span></li>)}</ul><p className="fact-limit-note">Candidate wording only. It does not establish applicable law or a valid forum. Check the original and consult qualified counsel.</p></section>}<div className="analysis-results-heading"><div><div className="step-label"><span>01</span> {analysis.language === "ar" ? "فحص أولي" : "INITIAL SCREENING"}</div><h2>{analysis.language === "ar" ? "بنود تستحق المراجعة" : "Items to review"}</h2></div><span className="analysis-count">{analysis.findings.length} {analysis.language === "ar" ? "بنود" : "findings"}</span></div><p className="analysis-summary">{analysis.summary}</p><p className="research-verification-note">{analysis.language === "ar" ? "لم يُسترجع نص أي مادة قانونية إلى النظام؛ المراجع روابط بحثية فقط، ولم يتم التحقق من أي ادعاء قانوني أو انطباقه." : "No legal provision text was retrieved into the system. Citations are research links only; no legal claim or applicability has been verified."}</p>{analysis.findings.length ? <div className="analysis-findings">{analysis.findings.map((finding) => { const referenceResult = analysis.legalReferences.find((entry) => entry.findingId === finding.id); return <article className="analysis-finding" key={finding.id}><div className="finding-topline"><span className="finding-category">{finding.category}</span><span className="finding-priority priority-review">{analysis.language === "ar" ? "للمراجعة" : "Review"}</span></div><h3>{finding.title}</h3><p className="finding-match">{analysis.language === "ar" ? "العبارة المطابقة:" : "Matched wording:"} <q>{finding.matchedText}</q></p>{finding.pageNumber !== null && <p className="finding-source-page">{analysis.language === "ar" ? `الصفحة ${finding.pageNumber}` : `Source page ${finding.pageNumber}`}</p>}<blockquote>{finding.evidence || (analysis.language === "ar" ? "لم يتوفر اقتباس واضح." : "No clear evidence quote was available.")}</blockquote><p>{finding.explanation}</p><div className="finding-question"><strong>{analysis.language === "ar" ? "سؤال للمناقشة" : "Question to discuss"}</strong><p>{finding.question}</p></div><div className="legal-references"><strong>{analysis.language === "ar" ? "مراجع قانونية مرتبطة — للاستدلال البحثي فقط" : "Related legal references — research leads only"}</strong>{referenceResult?.references.length ? referenceResult.references.map((reference) => <div className="legal-reference" key={`${reference.url}-${reference.citation}`}><a href={reference.url} target="_blank" rel="noreferrer">{reference.title} · {reference.citation} <span aria-label="opens in new tab">↗</span></a><span>{analysis.language === "ar" ? "تاريخ السريان" : "Effective"}: {reference.effectiveFrom} · {reference.language} · {analysis.language === "ar" ? "تم التحقق من المصدر" : "Source checked"}: {reference.checkedOn}</span><details><summary>{analysis.language === "ar" ? "حالة المصدر وحدوده" : "Source status and limits"}</summary><p>{analysis.language === "ar" ? `${reference.sourceNoteAr} ${reference.versionDescriptionAr}. النطاق: ${reference.territorialScopeAr}. الجهة: ${reference.issuingAuthorityAr}. تاريخ التحقق من الحالة: ${reference.statusCheckedOn}.` : `${reference.sourceNote} ${reference.note} Version: ${reference.versionDescription}; territory: ${reference.territorialScope}; authority: ${reference.issuingAuthority}; status checked: ${reference.statusCheckedOn}.`}</p>{reference.statusSourceUrl && <a href={reference.statusSourceUrl} target="_blank" rel="noreferrer">{analysis.language === "ar" ? "مصدر حالة التشريع" : "Source for status metadata"}</a>}</details></div>) : <p className="no-legal-reference">{analysis.language === "ar" ? "لم يتم التحقق من مصدر محدد لهذا الموضوع في الاختصاص المختار ضمن السجل الحالي." : referenceResult?.unavailableReason}</p>}</div></article>; })}</div> : <p className="analysis-empty">{analysis.language === "ar" ? "لم تعثر قواعد الفحص على الأنماط المحددة. قد تظل هناك مسائل أخرى تستحق المراجعة." : "The screening rules did not find these selected patterns. Other issues may still need review."}</p>}<footer className="analysis-disclaimer">{analysis.disclaimer}</footer></section>
-              <ContractChat extractedText={extraction.text} language={analysis.language} jurisdiction={analysis.jurisdiction}/>
+              <ContractChat extractedText={extraction.text} language={analysis.language} jurisdiction={analysis.jurisdiction} contractFileName={extraction.fileName} signedIn={Boolean(currentUser)}/>
               {negotiationOpen && <section className="negotiation-workspace" dir={analysis.language === "ar" ? "rtl" : "ltr"} lang={analysis.language}><div className="step-label"><span>08</span> {analysis.language === "ar" ? "دعم التفاوض" : "NEGOTIATION SUPPORT"}</div><h2>{analysis.language === "ar" ? "صغ اقتراحك أنت" : "Prepare your own proposal"}</h2><p className="negotiation-safety-note">{analysis.language === "ar" ? "لا ينشئ النظام صياغة قانونية. استخدم حقولك لتوثيق هدفك ونصك المقترح، ثم راجعه مع محامٍ مؤهل قبل إرساله." : "The system does not draft legal wording. Use these fields to record your goal and proposed text, then ask a qualified lawyer to review it before sending."}</p><label>{analysis.language === "ar" ? "البند المرتبط" : "Related finding"}<select value={negotiationFinding?.id ?? ""} onChange={(event) => { setNegotiationFindingId(event.target.value); setNegotiationGoal(""); setNegotiationProposal(""); setNegotiationRationale(""); setNegotiationTradeoffs(""); setNegotiationQuestions(""); }}>{analysis.findings.map((finding) => <option key={finding.id} value={finding.id}>{finding.title}</option>)}</select></label><div className="negotiation-fields"><label>{analysis.language === "ar" ? "ما النتيجة التي تريدها؟" : "What outcome do you want?"}<textarea value={negotiationGoal} onChange={(event) => setNegotiationGoal(event.target.value)} rows={3} maxLength={2000}/></label><label>{analysis.language === "ar" ? "صياغتك المقترحة" : "Your proposed wording"}<textarea value={negotiationProposal} onChange={(event) => setNegotiationProposal(event.target.value)} rows={5} maxLength={6000}/></label><label>{analysis.language === "ar" ? "لماذا تقترح هذا التغيير؟" : "Why are you proposing this change?"}<textarea value={negotiationRationale} onChange={(event) => setNegotiationRationale(event.target.value)} rows={3} maxLength={2000}/></label><label>{analysis.language === "ar" ? "ما المقايضات أو الآثار التي تريد مناقشتها؟" : "What tradeoffs or effects do you want to discuss?"}<textarea value={negotiationTradeoffs} onChange={(event) => setNegotiationTradeoffs(event.target.value)} rows={3} maxLength={2000}/></label><label>{analysis.language === "ar" ? "أسئلة أو نقاط لم تُحسم" : "Questions or unresolved points"}<textarea value={negotiationQuestions} onChange={(event) => setNegotiationQuestions(event.target.value)} rows={3} maxLength={2000}/></label></div>{negotiationFinding && <div className="negotiation-comparison"><article><h3>{analysis.language === "ar" ? "النص المستخرج" : "Extracted wording"}</h3><blockquote>{negotiationFinding.evidence}</blockquote></article><article><h3>{analysis.language === "ar" ? "اقتراحك" : "Your proposal"}</h3><p>{negotiationProposal || (analysis.language === "ar" ? "اكتب صياغتك هنا؛ لن يملأ النظام هذا الحقل." : "Write your proposed wording here; the system will not fill this field.")}</p></article></div>}<button className="primary-button negotiation-download" disabled={!negotiationGoal.trim() || !negotiationProposal.trim()} onClick={downloadNegotiationBrief}>{analysis.language === "ar" ? "تنزيل مذكرة النقاش" : "Download discussion brief"}</button></section>}
               {(extraction.ocrUsed || extraction.truncated || extraction.ocrPageLimitReached) && <p className="report-disclaimer" dir={analysis.language === "ar" ? "rtl" : "ltr"}>{analysis.language === "ar" ? "قد يكون النص المستخرج ناقصاً أو متأثراً بأخطاء OCR. راجع المستند الأصلي، خصوصاً الأسماء والمبالغ والتواريخ والنفي." : "Extracted text may be incomplete or affected by OCR errors. Check the original document, especially names, amounts, dates, and negations."}</p>}
             </> : <p className="analysis-empty">No completed analysis is available. Return to the review and analyze a document first.</p>}          </> : extraction ? <>
@@ -394,7 +564,7 @@ export default function Home() {
             {extraction.truncated && <div className="ocr-notice"><Icon name="alert" size={17}/><span>For safety, the text preview stops at 200,000 characters.</span></div>}
             <section className="extracted-text-card"><div className="extracted-text-heading"><div><div className="step-label"><span>01</span> EXTRACTED CONTENT</div><h2>Review the extracted text</h2></div><button className="copy-button copy-full" disabled={!extraction.text} onClick={() => void copyText("extracted-text", extraction.text)}><Icon name="copy" size={14}/>{copied === "extracted-text" ? "Copied" : "Copy text"}</button></div><pre className="extracted-text">{extraction.text || "No machine-readable text was found in this file."}</pre></section>
             <div className="extraction-next"><div><strong>Initial clause screening</strong><p>Flags selected payment, termination, ownership, liability, renewal, and dispute wording. It does not verify current law or replace a lawyer’s review.</p><p className="language-detection">Detected document language: <strong>{detectedLanguage}</strong> · Analysis response: <strong>{effectiveResponseLanguage}</strong></p></div><label className="response-language-field">ANALYSIS LANGUAGE<select value={responseLanguage} onChange={(event) => setResponseLanguage(event.target.value as "auto" | "ar" | "en")}><option value="auto">Match document automatically</option><option value="ar">Arabic</option><option value="en">English</option></select></label><button className="primary-button analysis-button" disabled={!extraction.text || extraction.text.length > 80000 || isAnalyzing} onClick={() => void analyzeExtractedContract()}>{isAnalyzing ? "Reviewing clauses…" : "Analyze contract"} {!isAnalyzing && <Icon name="arrow" size={15}/>}</button></div>
-            {analysis && <ContractChat extractedText={extraction.text} language={analysis.language} jurisdiction={analysis.jurisdiction}/>}
+            {analysis && <ContractChat extractedText={extraction.text} language={analysis.language} jurisdiction={analysis.jurisdiction} contractFileName={extraction.fileName} signedIn={Boolean(currentUser)}/>}
             {analysis && <div className="report-download-row"><button className="secondary-button" onClick={() => setShowReport(true)}>{analysis.language === "ar" ? "عرض التقرير" : "View report"}</button></div>}
             {extraction.text.length > 80000 && <div className="ocr-notice"><Icon name="alert" size={17}/><span>Initial analysis is limited to 80,000 characters. Shorten the document by analyzing sections separately.</span></div>}
             {analysisError && <div className="ocr-notice" role="alert"><Icon name="alert" size={17}/><span>{analysisError}</span></div>}

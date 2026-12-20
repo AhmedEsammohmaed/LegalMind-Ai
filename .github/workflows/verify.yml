@@ -25,3 +25,5 @@ jobs:
         run: npm run build
       - name: Evaluate contract analysis
         run: npm run evaluate:analysis
+      - name: Run platform tests
+        run: npm test

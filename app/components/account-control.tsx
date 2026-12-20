@@ -4,7 +4,13 @@ import { FormEvent, useEffect, useState } from "react";
 
 type AccountUser = { id: string; email: string };
 
-export function AccountControl() {
+export function AccountControl({
+  onUserChange,
+  openSignal = 0,
+}: {
+  onUserChange?: (user: AccountUser | null) => void;
+  openSignal?: number;
+}) {
   const [user, setUser] = useState<AccountUser | null>(null);
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false);
@@ -15,15 +21,30 @@ export function AccountControl() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  const [prevOpenSignal, setPrevOpenSignal] = useState(openSignal);
+  if (openSignal !== prevOpenSignal) {
+    setPrevOpenSignal(openSignal);
+    if (openSignal > 0 && !user) {
+      setCreating(false);
+      setOpen(true);
+    }
+  }
+
   useEffect(() => {
     let active = true;
     fetch("/api/auth/me", { cache: "no-store" })
       .then((response) => response.json())
-      .then((result) => { if (active) setUser(result.user ?? null); })
+      .then((result) => {
+        if (active) {
+          const loaded = (result.user as AccountUser | null) ?? null;
+          setUser(loaded);
+          onUserChange?.(loaded);
+        }
+      })
       .catch(() => undefined)
       .finally(() => { if (active) setReady(true); });
     return () => { active = false; };
-  }, []);
+  }, [onUserChange]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,6 +60,7 @@ export function AccountControl() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Account request failed.");
       setUser(result.user as AccountUser);
+      onUserChange?.(result.user as AccountUser);
       setPassword("");
       setOpen(false);
     } catch (caught) {
@@ -49,7 +71,7 @@ export function AccountControl() {
   }
 
   async function signOut() {
-    try { await fetch("/api/auth/logout", { method: "POST" }); } finally { setUser(null); }
+    try { await fetch("/api/auth/logout", { method: "POST" }); } finally { setUser(null); onUserChange?.(null); }
   }
 
   function close() {
@@ -66,7 +88,7 @@ export function AccountControl() {
           <button className="account-close" type="button" onClick={close} aria-label="Close">×</button>
           <div className="step-label"><span>LM</span> LEGALMIND ACCOUNT</div>
           <h2 id="account-title">{creating ? "Create your account" : "Welcome back"}</h2>
-          <p className="account-description">Your account stores sign-in details only. Contracts and chats are not saved to this database.</p>
+          <p className="account-description">Contracts, reports, and chat history are saved only when you opt in. Passwords are scrypt-hashed and sessions use HTTP-only cookies.</p>
           <form className="account-form" onSubmit={submit}>
             <label htmlFor="account-email">Email</label>
             <input id="account-email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} />

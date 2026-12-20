@@ -424,3 +424,189 @@
 .account-switch { margin: 1rem 0 0; color: var(--muted, #667085); font-size: .84rem; text-align: center; }
 .account-switch button { border: 0; background: none; color: #246448; font: inherit; font-weight: 650; cursor: pointer; }
 @media (max-width: 760px) { .account-email { display: none; } }
+
+/* Dashboard secondary grid */
+.dashboard-secondary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0 0 1.25rem;
+}
+@media (max-width: 900px) {
+  .dashboard-secondary-grid { grid-template-columns: 1fr; }
+}
+
+/* Contract creator */
+.creator-shell { display: grid; gap: 1rem; }
+.creator-steps { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.creator-step-tab {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: #5d6e66;
+  padding: 0.55rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.15s ease;
+}
+.creator-step-tab.active {
+  background: var(--green);
+  color: #fff;
+  border-color: var(--green);
+}
+.creator-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 1rem;
+  align-items: start;
+}
+.creator-fields { display: grid; gap: 0.85rem; }
+.creator-fields h2 { margin: 0.2rem 0 0.35rem; font-family: var(--serif); font-size: 1.3rem; font-weight: 500; }
+.creator-fields label:not(.remember-choice) { display: grid; gap: 0.35rem; font-size: 0.82rem; font-weight: 600; color: #43534b; }
+.creator-fields input, .creator-fields select, .creator-fields textarea {
+  width: 100%;
+  border: 1px solid #dce4de;
+  border-radius: 8px;
+  padding: 0.65rem 0.75rem;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+.two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.three-col { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+.creator-nav-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.creator-nav-row .primary-button { margin-left: 0; }
+.export-actions-row { display: flex; flex-wrap: wrap; gap: 0.65rem; }
+.export-actions-row .primary-button { margin-left: 0; }
+.save-consent-box {
+  margin-top: 0.5rem;
+  padding: 0.9rem;
+  border: 1px solid #dfeae1;
+  background: #f5f9f6;
+  border-radius: 10px;
+  display: grid;
+  gap: 0.6rem;
+}
+.save-ok { margin: 0; color: #246448; font-size: 0.82rem; font-weight: 600; }
+.creator-citations ul { display: grid; gap: 0.5rem; margin: 0.4rem 0 0; padding-inline-start: 1.1rem; font-size: 0.8rem; }
+.creator-citations li { display: grid; gap: 0.15rem; }
+.creator-citations a { color: #266048; font-weight: 600; }
+.creator-citations span { color: var(--muted); font-size: 0.75rem; }
+
+/* Live contract preview pane */
+.contract-preview-pane {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1.25rem 1.35rem;
+  max-height: 78vh;
+  overflow: auto;
+  box-shadow: 0 6px 20px rgb(31 58 45 / 4%);
+}
+.preview-paper-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; }
+.preview-badge { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--green); background: var(--green-soft); padding: 0.25rem 0.55rem; border-radius: 999px; }
+.preview-status-badge { font-size: 0.72rem; font-weight: 700; padding: 0.22rem 0.55rem; border-radius: 999px; }
+.preview-status-badge.warn { background: #fbf2da; color: #8c6a1f; }
+.preview-status-badge.ok { background: #e8f3ec; color: #276246; }
+.contract-preview-pane h3 { margin: 0.2rem 0; font-family: var(--serif); font-size: 1.35rem; font-weight: 500; }
+.preview-meta { margin: 0 0 0.85rem; color: var(--muted); font-size: 0.78rem; }
+.preview-missing-box {
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid #efdca8;
+  border-inline-start: 3px solid #c99e3e;
+  background: #fffaf0;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  color: #6a521b;
+}
+.preview-missing-box ul { margin: 0.4rem 0 0; padding-inline-start: 1.2rem; }
+.preview-clauses { display: grid; gap: 0.85rem; }
+.preview-clauses article h4 { margin: 0 0 0.2rem; font-size: 0.88rem; color: var(--green-dark); }
+.preview-clauses article p { margin: 0; font-size: 0.8rem; line-height: 1.6; color: #4a5952; white-space: pre-wrap; }
+.preview-disclaimer { margin: 1rem 0 0; padding-top: 0.75rem; border-top: 1px solid var(--line); font-size: 0.74rem; color: var(--muted); }
+
+/* History lists (My Contracts & Downloaded Reports) */
+.history-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; }
+.history-header h2 { margin: 0.35rem 0 0; }
+.history-controls { display: flex; gap: 0.5rem; align-items: center; }
+.history-controls select { border: 1px solid #dce4de; border-radius: 7px; padding: 0.5rem 0.65rem; background: #fff; font: inherit; font-size: 0.82rem; }
+.history-list { display: grid; gap: 0.7rem; }
+.history-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.95rem 1.05rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fcfdfc;
+}
+.history-item-main { display: grid; gap: 0.25rem; min-width: 0; }
+.history-item-main strong { font-size: 0.94rem; color: var(--ink); }
+.history-item-main > span { font-size: 0.78rem; color: var(--muted); }
+.history-summary { margin: 0.2rem 0 0; font-size: 0.8rem; color: #54645d; }
+.history-badges { display: flex; gap: 0.4rem; margin-top: 0.2rem; }
+.history-item-actions { display: flex; gap: 0.45rem; flex: none; }
+.danger-ghost { color: #9c4038; border-color: #ecd1ce; }
+.danger-ghost:hover { background: #fdf2f1; border-color: #dfb4af; }
+.empty-state-card { display: grid; gap: 0.75rem; justify-items: start; }
+.empty-state-card .primary-button { margin-left: 0; }
+
+/* Chat history sidebar & retry box */
+.chat-layout { display: grid; gap: 1rem; }
+.chat-layout.with-history { grid-template-columns: 240px minmax(0, 1fr); align-items: start; }
+.chat-history-sidebar {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0.9rem;
+  display: grid;
+  gap: 0.65rem;
+  max-height: 75vh;
+  overflow: auto;
+}
+.chat-history-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.chat-new-btn { padding: 0.35rem 0.6rem; font-size: 0.75rem; }
+.chat-history-empty { margin: 0; color: var(--muted); font-size: 0.78rem; }
+.chat-history-list { display: grid; gap: 0.35rem; }
+.chat-history-item { display: flex; align-items: center; gap: 0.25rem; border-radius: 8px; border: 1px solid transparent; padding: 0.35rem 0.45rem; }
+.chat-history-item.active { background: var(--green-soft); border-color: #cbddd1; }
+.chat-history-item > button:first-child { flex: 1; border: 0; background: transparent; text-align: start; cursor: pointer; display: grid; gap: 0.15rem; min-width: 0; padding: 0; }
+.chat-history-item strong { font-size: 0.78rem; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-history-item span { font-size: 0.68rem; color: var(--muted); }
+.chat-history-del { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 1rem; padding: 0 0.25rem; }
+.chat-toolbar { display: flex; gap: 0.5rem; align-items: center; flex: none; }
+.chat-toolbar select { border: 1px solid #dce4de; border-radius: 7px; padding: 0.45rem 0.6rem; background: #fff; font: inherit; font-size: 0.8rem; }
+.chat-consent-group { display: grid; gap: 0.2rem; margin: 0.75rem 0; }
+.chat-consent-group .chat-consent { margin: 0.2rem 0; }
+.chat-consent-sub { font-size: 0.8rem; }
+.chat-error-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin: 0.65rem 0;
+  padding: 0.65rem 0.85rem;
+  background: #fdf3f2;
+  border: 1px solid #f0d0cc;
+  border-radius: 8px;
+}
+.chat-error-box .chat-error { margin: 0; font-size: 0.84rem; }
+
+@media (max-width: 960px) {
+  .creator-grid, .chat-layout.with-history { grid-template-columns: 1fr; }
+  .two-col, .three-col { grid-template-columns: 1fr; }
+  .history-item { flex-direction: column; align-items: flex-start; }
+  .contract-preview-pane { max-height: none; }
+}
