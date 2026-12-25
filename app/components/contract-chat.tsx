@@ -1,12 +1,14 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { LegalSources, type DisplayLegalSource } from "@/app/components/legal-sources";
 
 type ChatMessage = {
   id: string;
   role: "user" | "assistant";
   content: string;
   sources: Array<{ id: string; text: string; pageNumber: number | null; startOffset: number; endOffset: number }>;
+  legalSources?: DisplayLegalSource[];
 };
 
 export function ContractChat({
@@ -96,6 +98,7 @@ export function ContractChat({
         role: "assistant",
         content: result.answer as string,
         sources: Array.isArray(result.sources) ? result.sources : [],
+        legalSources: Array.isArray(result.legalSources) ? result.legalSources : [],
       };
       const complete = [...nextWithUser, assistantMessage];
       setMessages(complete);
@@ -142,6 +145,7 @@ export function ContractChat({
             <article className={`chat-message chat-${message.role}`} key={message.id}>
               <strong>{message.role === "user" ? (isArabic ? "أنت" : "You") : "LegalMind"}</strong>
               <p>{message.content}</p>
+              <LegalSources sources={message.legalSources ?? []} arabic={isArabic}/>
               {message.sources.length > 0 && (
                 <details>
                   <summary>{isArabic ? "المقاطع المصدرية المستخدمة" : "Source passages used"}</summary>

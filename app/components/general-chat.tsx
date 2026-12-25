@@ -1,8 +1,9 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { LegalSources, type DisplayLegalSource } from "@/app/components/legal-sources";
 
-type Message = { id: string; role: "user" | "assistant"; content: string; createdAt?: number };
+type Message = { id: string; role: "user" | "assistant"; content: string; createdAt?: number; legalSources?: DisplayLegalSource[] };
 type ConversationSummary = { id: string; title: string; language: "en" | "ar"; messageCount: number; updatedAt: number };
 
 type Props = {
@@ -13,6 +14,7 @@ export function GeneralChat({ signedIn = false }: Props) {
   const [consented, setConsented] = useState(false);
   const [saveHistory, setSaveHistory] = useState(true);
   const [language, setLanguage] = useState<"en" | "ar">("en");
+  const [jurisdiction, setJurisdiction] = useState("I’m not sure");
   const [question, setQuestion] = useState("");
   const [lastFailedQuestion, setLastFailedQuestion] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -96,7 +98,7 @@ export function GeneralChat({ signedIn = false }: Props) {
         const response = await fetch("/api/conversations", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ mode: "general", title, language, messages: nextMessages }),
+          body: JSON.stringify({ mode: "general", title, language, jurisdiction, messages: nextMessages }),
         });
         const result = await response.json().catch(() => ({}));
         if (response.ok && result.conversation?.id) {
@@ -124,7 +126,7 @@ export function GeneralChat({ signedIn = false }: Props) {
       const response = await fetch("/api/assistant-chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: currentQuestion, history, consentToProvider: consented }),
+        body: JSON.stringify({ question: currentQuestion, history, jurisdiction, consentToProvider: consented }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error?.message ?? "The assistant could not answer.");
@@ -135,6 +137,7 @@ export function GeneralChat({ signedIn = false }: Props) {
         id: `a-${Date.now()}`,
         role: "assistant",
         content: result.answer as string,
+        legalSources: Array.isArray(result.legalSources) ? result.legalSources : [],
         createdAt: Date.now(),
       };
       const complete = [...nextWithUser, assistantMessage];
@@ -201,6 +204,11 @@ export function GeneralChat({ signedIn = false }: Props) {
             </p>
           </div>
           <div className="chat-toolbar">
+            <select aria-label="Legal jurisdiction" value={jurisdiction} onChange={(e) => setJurisdiction(e.target.value)}>
+              <option value="I’m not sure">{isAr ? "غير محدد" : "Jurisdiction unknown"}</option>
+              <option value="Egypt">{isAr ? "مصر" : "Egypt"}</option>
+              <option value="United Arab Emirates">{isAr ? "الإمارات" : "United Arab Emirates"}</option>
+            </select>
             <select aria-label="Chat language" value={language} onChange={(e) => setLanguage(e.target.value as "en" | "ar")}>
               <option value="en">English</option>
               <option value="ar">العربية</option>
@@ -228,6 +236,7 @@ export function GeneralChat({ signedIn = false }: Props) {
               <article className={`chat-message chat-${message.role}`} key={message.id}>
                 <strong>{message.role === "user" ? (isAr ? "أنت" : "You") : "LegalMind"}</strong>
                 <p>{message.content}</p>
+                <LegalSources sources={message.legalSources ?? []} arabic={isAr}/>
               </article>
             ))}
           </div>

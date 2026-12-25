@@ -1,7 +1,7 @@
 import { readBoundedRequestBody } from "@/lib/request-body";
 import { callOpenRouterWithFallback } from "@/lib/openrouter";
 import { checkRateLimit, clientIpFromRequest } from "@/lib/rate-limit";
-import { retrieveLegalKbContext } from "@/lib/legal-kb";
+import { retrieveLegalPassages } from "@/lib/rag-retrieval";
 import type { Jurisdiction } from "@/lib/legal-sources";
 
 export const runtime = "nodejs";
@@ -54,16 +54,17 @@ export async function POST(request: Request) {
   const jurisdiction: Jurisdiction =
     data.jurisdiction === "United Arab Emirates" || data.jurisdiction === "Egypt" || data.jurisdiction === "I’m not sure"
       ? data.jurisdiction
-      : "Egypt";
-  const kbMatches = retrieveLegalKbContext(data.question, jurisdiction, 4);
+      : "I’m not sure";
+  const kbMatches = retrieveLegalPassages(data.question, jurisdiction, 4)
+    .map((source, index) => ({ ...source, label: `L${index + 1}` }));
   const kbBlock = kbMatches.length
-    ? `\n\nCurated legal source metadata (titles/citations only; full statute text was NOT retrieved — do not quote article text from memory):\n${kbMatches.map((m) => `- [${m.sourceId}] ${m.title}, ${m.citation} (checked ${m.checkedOn}): ${m.summary} ${m.url}`).join("\n")}`
+    ? `\n\nRetrieved legal context. Cite sources using their labels and distinguish summaries from official excerpts. Check territorial caveats.\n${kbMatches.map((m) => `[${m.label}] ${m.citation} (${m.kind}, checked ${m.checkedOn}): ${m.text}\n${m.caveat}`).join("\n\n")}`
     : "";
 
   const instructions = [
     "You are LegalMind, a helpful general-purpose AI assistant. Answer clearly and adapt to the user's language.",
     "For legal questions, provide general information only. Do not claim to be a lawyer, give definitive legal advice, or state that a law is currently in force unless verified. Encourage qualified local counsel for decisions with legal consequences.",
-    "Do not invent facts or sources. State uncertainty plainly and ask a short follow-up when needed.",
+    "Do not invent facts or sources. Cite retrieved legal context using its supplied labels. State uncertainty plainly and ask a short follow-up when needed.",
   ].join(" ") + kbBlock;
 
   const result = await callOpenRouterWithFallback({
@@ -80,5 +81,5 @@ export async function POST(request: Request) {
     return jsonResponse({ error: { code: result.code, message: result.message, retryable: result.retryable } }, result.status);
   }
 
-  return jsonResponse({ answer: result.answer, modelUsed: result.modelUsed, legalSources: kbMatches });
+  return jsonResponse({ answer: result.answer, modelUsed: result.modelUsed, legalSources: kbMatches.filter((source) => result.answer.includes(`[${source.label}]`)) });
 }
