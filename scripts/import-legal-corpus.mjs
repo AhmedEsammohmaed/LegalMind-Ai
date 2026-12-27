@@ -37,6 +37,10 @@ for (const doc of incoming) {
       id: `${prefix}${index++}`, citation: doc.citation.trim(), url: doc.url,
       jurisdiction: doc.jurisdiction, kind: doc.kind, checkedOn: doc.checkedOn,
       caveat: doc.caveat.trim(), text: text.slice(start, end).trim(),
+      ...(typeof doc.sourceVersion === "string" ? { sourceVersion: doc.sourceVersion } : {}),
+      ...(typeof doc.effectiveFrom === "string" ? { effectiveFrom: doc.effectiveFrom } : {}),
+      ...(typeof doc.topic === "string" ? { topic: doc.topic } : {}),
+      ...(typeof doc.searchTerms === "string" ? { searchTerms: doc.searchTerms } : {}),
     });
     if (end === text.length) break;
     start = Math.max(start + 1, end - 150);

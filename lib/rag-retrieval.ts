@@ -19,6 +19,10 @@ export type LegalPassage = {
   text: string;
   checkedOn: string;
   caveat: string;
+  sourceVersion?: string;
+  effectiveFrom?: string;
+  topic?: string;
+  searchTerms?: string;
 };
 
 const groups = [
@@ -120,19 +124,28 @@ export function retrieveContractPassages(text: string, query: string, limit = 6)
 
 export function retrieveLegalPassages(query: string, jurisdiction: Jurisdiction, limit = 4): LegalPassage[] {
   if (jurisdiction === "I’m not sure") return [];
-  const corpus: Array<LegalPassage & { topic: string }> = [
-    ...PROVISION_SNAPSHOTS.map((s) => ({
+  const importedIds = new Set(LEGAL_CORPUS.map((s) => s.id));
+  const corpus: LegalPassage[] = [
+    ...LEGAL_CORPUS,
+    ...PROVISION_SNAPSHOTS.filter((s) => !importedIds.has(s.id)).map((s) => ({
       id: s.id, citation: s.citation, url: s.officialUrl, jurisdiction: s.jurisdiction,
       kind: s.snapshotType, text: s.text, checkedOn: s.checkedOn, caveat: s.territorialCaveat,
       topic: s.topicId,
     })),
-    ...LEGAL_CORPUS.map((s) => ({ ...s, topic: "" })),
   ];
   return rankPassages(corpus.filter((s) => s.jurisdiction === jurisdiction)
-    .map((s) => ({ ...s, text: s.text, searchText: `${s.text} ${s.citation} ${s.caveat} ${s.topic.replace(/-/gu, " ")}` }))
+    .map((s) => ({ ...s, text: s.text, searchText: `${s.text} ${s.citation} ${s.caveat} ${(s.topic ?? "").replace(/-/gu, " ")} ${s.searchTerms ?? ""}` }))
     .map((s) => ({ ...s, passageText: s.text, text: s.searchText })), query, limit)
     .map((s) => ({
       id: s.id, citation: s.citation, url: s.url, jurisdiction: s.jurisdiction,
       kind: s.kind, text: s.passageText, checkedOn: s.checkedOn, caveat: s.caveat,
+      sourceVersion: s.sourceVersion, effectiveFrom: s.effectiveFrom,
     }));
+}
+
+/** Check reference identifiers only. This does not verify the meaning of a claim. */
+export function unknownCitationLabels(answer: string, allowed: string[]): string[] {
+  const known = new Set(allowed);
+  return [...new Set([...answer.matchAll(/\[([SL]\d+)\]/gu)].map((match) => match[1]))]
+    .filter((label) => !known.has(label));
 }

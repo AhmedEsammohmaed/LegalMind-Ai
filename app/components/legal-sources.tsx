@@ -6,6 +6,8 @@ export type DisplayLegalSource = {
   text: string;
   checkedOn: string;
   caveat: string;
+  sourceVersion?: string;
+  effectiveFrom?: string;
 };
 
 export function LegalSources({ sources, arabic }: { sources: DisplayLegalSource[]; arabic: boolean }) {
@@ -17,6 +19,8 @@ export function LegalSources({ sources, arabic }: { sources: DisplayLegalSource[
       <p>{source.kind === "curated-summary"
         ? arabic ? "ملخص منتقى" : "Curated summary"
         : arabic ? "مقتطف رسمي" : "Official excerpt"} · {source.checkedOn}</p>
+      {source.sourceVersion && <p>{arabic ? "نسخة المصدر" : "Source version"}: {source.sourceVersion}</p>}
+      {source.effectiveFrom && <p>{arabic ? "تاريخ السريان المذكور" : "Recorded effective date"}: {source.effectiveFrom}</p>}
       <p>{source.text}</p><p>{source.caveat}</p>
     </li>)}</ul>
   </details>;

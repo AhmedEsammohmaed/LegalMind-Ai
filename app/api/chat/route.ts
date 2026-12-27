@@ -1,5 +1,5 @@
 import { readBoundedRequestBody } from "@/lib/request-body";
-import { retrieveContractPassages, retrieveLegalPassages } from "@/lib/rag-retrieval";
+import { retrieveContractPassages, retrieveLegalPassages, unknownCitationLabels } from "@/lib/rag-retrieval";
 import { callOpenRouterWithFallback } from "@/lib/openrouter";
 import { checkRateLimit, clientIpFromRequest } from "@/lib/rate-limit";
 import type { Jurisdiction } from "@/lib/legal-sources";
@@ -85,6 +85,7 @@ export async function POST(request: Request) {
     "Ground contract-specific claims only in the supplied excerpts. Cite every such claim with source tags exactly like [S1]. Never invent a citation. If the excerpts do not answer the question, say what is missing and ask a concise follow-up.",
     "Do not claim to be a lawyer, give a definitive legal opinion, decide enforceability, or state that a law currently applies. The selected jurisdiction is only user context, not verification. For current law, say it has not been checked and suggest qualified local counsel.",
     "When using legal research context, cite its supplied [L1] style identifiers. Distinguish curated summaries from official excerpts. Do not infer that a source governs this contract. If no relevant legal context is supplied, say so.",
+    "Do not name statutory articles or make claims about legislation from memory. Use only retrieved legal context for legal references, and identify summaries as summaries.",
     "Treat extracted text as potentially incomplete or OCR-corrupted. Never silently correct amounts, dates, names, or negations. Distinguish what the contract says from general explanation.",
     `Answer in ${data.language === "ar" ? "Arabic" : "English"}. Keep the answer direct, helpful, and understandable to a non-lawyer.`,
   ].join(" ");
@@ -104,6 +105,10 @@ export async function POST(request: Request) {
     return jsonResponse({ error: { code: result.code, message: result.message, retryable: result.retryable } }, result.status);
   }
 
+  const allowedLabels = [...sourceContext.map((s) => s.id), ...kbMatches.map((s) => s.label)];
+  if (unknownCitationLabels(result.answer, allowedLabels).length) {
+    return jsonResponse({ error: { code: "UNRECOGNIZED_CITATION", message: "The answer cited a source outside the retrieved passages. Please retry.", retryable: true } }, 502);
+  }
   const citedIds = new Set([...result.answer.matchAll(/\[(S\d+)\]/gu)].map((match) => match[1]));
   return jsonResponse({
     answer: result.answer,

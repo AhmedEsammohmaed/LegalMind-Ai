@@ -1,7 +1,7 @@
 import { readBoundedRequestBody } from "@/lib/request-body";
 import { callOpenRouterWithFallback } from "@/lib/openrouter";
 import { checkRateLimit, clientIpFromRequest } from "@/lib/rate-limit";
-import { retrieveLegalPassages } from "@/lib/rag-retrieval";
+import { retrieveLegalPassages, unknownCitationLabels } from "@/lib/rag-retrieval";
 import type { Jurisdiction } from "@/lib/legal-sources";
 
 export const runtime = "nodejs";
@@ -65,6 +65,7 @@ export async function POST(request: Request) {
     "You are LegalMind, a helpful general-purpose AI assistant. Answer clearly and adapt to the user's language.",
     "For legal questions, provide general information only. Do not claim to be a lawyer, give definitive legal advice, or state that a law is currently in force unless verified. Encourage qualified local counsel for decisions with legal consequences.",
     "Do not invent facts or sources. Cite retrieved legal context using its supplied labels. State uncertainty plainly and ask a short follow-up when needed.",
+    "Do not name statutory articles or make claims about legislation from memory. If no relevant legal context is available, say that the source could not be checked.",
   ].join(" ") + kbBlock;
 
   const result = await callOpenRouterWithFallback({
@@ -81,5 +82,8 @@ export async function POST(request: Request) {
     return jsonResponse({ error: { code: result.code, message: result.message, retryable: result.retryable } }, result.status);
   }
 
+  if (unknownCitationLabels(result.answer, kbMatches.map((s) => s.label)).length) {
+    return jsonResponse({ error: { code: "UNRECOGNIZED_CITATION", message: "The answer cited a source outside the retrieved passages. Please retry.", retryable: true } }, 502);
+  }
   return jsonResponse({ answer: result.answer, modelUsed: result.modelUsed, legalSources: kbMatches.filter((source) => result.answer.includes(`[${source.label}]`)) });
 }
