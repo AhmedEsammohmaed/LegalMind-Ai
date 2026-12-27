@@ -137,6 +137,18 @@
 .smart-review-item summary{cursor:pointer;line-height:1.6}
 .smart-review-item summary span{display:block;font-size:11px;color:#607369}
 .smart-review-item blockquote{margin:12px 0;padding:8px 12px;border-inline-start:3px solid #a8c0ad;background:#f3f6f3;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.clause-redline{margin-top:14px;padding:12px;border:1px solid #dce7dd;border-radius:7px;background:#f8faf8}
+.clause-redline>summary{cursor:pointer;font-weight:600;color:#28513b}
+.clause-redline p,.clause-redline li{font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.clause-redline label:not(.source-check){display:grid;gap:6px;margin:12px 0;font-size:13px;font-weight:600}
+.clause-redline textarea{width:100%;padding:10px;border:1px solid #cbd8ce;border-radius:6px;background:#fff;color:#26392e;font:inherit;font-weight:400;resize:vertical}
+.redline-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.redline-comparison>div{padding:12px;background:#fff;border:1px solid #dce7dd;border-radius:6px}
+.redline-comparison p{white-space:pre-wrap}
+.redline-comparison del{background:#fbe3e0;color:#81251b;text-decoration:line-through}
+.redline-comparison ins{background:#dff3e2;color:#205c31;text-decoration:underline}
+.redline-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+@media(max-width:720px){.redline-comparison{grid-template-columns:1fr}}
 .analysis-finding{padding:14px;border:1px solid #e7ece8;border-radius:8px;background:#fcfdfc}
 .finding-category{color:#78857d;font-size:8px;font-weight:700;letter-spacing:.4px;text-transform:uppercase}
 .finding-priority{padding:4px 7px;border-radius:14px;font-size:8px;font-weight:700}

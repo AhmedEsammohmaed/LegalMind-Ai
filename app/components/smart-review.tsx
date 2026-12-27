@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { getContractReviewInsight, type ContractReviewInsight } from "@/lib/contract-review-insights";
+import { ClauseRedline } from "@/app/components/clause-redline";
 
 type ReviewFinding = {
   id: string;
@@ -13,7 +14,7 @@ type ReviewFinding = {
   relatedEvidence?: Array<{ evidence: string; startOffset: number; endOffset: number; pageNumber: number | null }>;
 };
 
-export function SmartReview({ findings, language }: { findings: ReviewFinding[]; language: "ar" | "en" }) {
+export function SmartReview({ findings, language, jurisdiction }: { findings: ReviewFinding[]; language: "ar" | "en"; jurisdiction: string }) {
   const [reviewed, setReviewed] = useState<string[]>([]);
   const [onlyPending, setOnlyPending] = useState(false);
   const ar = language === "ar";
@@ -49,6 +50,7 @@ export function SmartReview({ findings, language }: { findings: ReviewFinding[];
         <p><strong>{ar ? "الأثر المحتمل" : "Possible impact"}</strong><br/>{review.impact}</p>
         <p><strong>{ar ? "خطوة مقترحة" : "Suggested next step"}</strong><br/>{review.nextStep}</p>
         <p><strong>{ar ? "سؤال للمناقشة" : "Question to discuss"}</strong><br/>{finding.question}</p>
+        <ClauseRedline original={finding.evidence} findingId={finding.id} language={language} jurisdiction={jurisdiction}/>
         <label className="source-check"><input type="checkbox" checked={done} onChange={(e) => setReviewed((current) => e.target.checked
           ? [...current, finding.id] : current.filter((id) => id !== finding.id))}/>
           {ar ? "راجعت هذه النقطة" : "I reviewed this item"}</label>
