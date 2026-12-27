@@ -272,6 +272,7 @@ export type ReviewPdfPayload = {
     evidence: string;
     explanation: string;
     question: string;
+    review?: { impact: string; nextStep: string; focusLabel: string; signalText: string | null };
     pageNumber: number | null;
     references: Array<{ title: string; citation: string; url: string; checkedOn: string }>;
   }>;
@@ -346,6 +347,10 @@ export function openReviewReportPdfPrint(payload: ReviewPdfPayload): boolean {
         <span style="color:#6c7d76;font-size:10.5px;"> · ${escapeHtml(f.category)}${f.pageNumber !== null ? ` · ${isAr ? "صفحة" : "page"} ${f.pageNumber}` : ""}</span>
         ${f.evidence ? `<blockquote>${escapeHtml(f.evidence)}</blockquote>` : ""}
         <p>${escapeHtml(f.explanation)}</p>
+        ${f.review ? `<p><strong>${isAr ? "محور المراجعة" : "Review focus"}:</strong> ${escapeHtml(f.review.focusLabel)}</p>
+          ${f.review.signalText ? `<p><strong>${isAr ? "عبارة مرصودة" : "Matched phrase"}:</strong> ${escapeHtml(f.review.signalText)}</p>` : ""}
+          <p><strong>${isAr ? "الأثر المحتمل" : "Possible impact"}:</strong> ${escapeHtml(f.review.impact)}</p>
+          <p><strong>${isAr ? "خطوة مقترحة" : "Suggested next step"}:</strong> ${escapeHtml(f.review.nextStep)}</p>` : ""}
         <p><strong>${isAr ? "سؤال للمناقشة:" : "Suggested question:"}</strong> ${escapeHtml(f.question)}</p>
         ${f.references.length ? `<p style="font-size:11px;color:#35644a;"><strong>${isAr ? "مراجع قانونية:" : "Source references:"}</strong> ${f.references.map((r) => `${escapeHtml(r.title)} (${escapeHtml(r.citation)}, ${escapeHtml(r.checkedOn)})`).join(" · ")}</p>` : ""}
       </div>

@@ -11,6 +11,7 @@ export type Finding = {
   pageNumber: number | null;
   explanation: string;
   question: string;
+  relatedEvidence?: Array<{ evidence: string; startOffset: number; endOffset: number; pageNumber: number | null }>;
 };
 
 type Rule = {
@@ -55,8 +56,9 @@ function evidenceFor(text: string, index: number): { text: string; startOffset: 
   const raw = text.slice(start, end);
   const leadingWhitespace = raw.length - raw.trimStart().length;
   const evidenceStart = start + leadingWhitespace;
-  const evidence = raw.trim().slice(0, 700);
-  return { text: evidence, startOffset: evidenceStart, endOffset: evidenceStart + evidence.length };
+  const windowStart = Math.max(evidenceStart, index - 350);
+  const evidence = text.slice(windowStart, end).trimEnd().slice(0, 700);
+  return { text: evidence, startOffset: windowStart, endOffset: windowStart + evidence.length };
 }
 
 function pageNumberFor(text: string, index: number): number | null {
@@ -73,6 +75,15 @@ export function analyzeContract(text: string, language: AnalysisLanguage): Findi
     const evidence = evidenceFor(text, match.index);
     const pageNumber = pageNumberFor(text, match.index);
     if (rule.id === "disputes" && /not been reviewed for any jurisdiction|لم تراجع وفق قوانين أي اختصاص/iu.test(evidence.text)) return [];
+    const relatedEvidence: NonNullable<Finding["relatedEvidence"]> = [];
+    const allMatches = new RegExp(rule.match.source, rule.match.flags.includes("g") ? rule.match.flags : `${rule.match.flags}g`);
+    for (const other of text.matchAll(allMatches)) {
+      if (relatedEvidence.length >= 3) break;
+      const span = evidenceFor(text, other.index);
+      if (span.startOffset === evidence.startOffset || relatedEvidence.some((item) => item.startOffset === span.startOffset)) continue;
+      if (rule.id === "disputes" && /not been reviewed for any jurisdiction|لم تراجع وفق قوانين أي اختصاص/iu.test(span.text)) continue;
+      relatedEvidence.push({ evidence: span.text, startOffset: span.startOffset, endOffset: span.endOffset, pageNumber: pageNumberFor(text, other.index) });
+    }
     return [{
       id: rule.id,
       category: rule.category[language],
@@ -85,6 +96,7 @@ export function analyzeContract(text: string, language: AnalysisLanguage): Findi
       pageNumber,
       explanation: rule.explanation[language],
       question: rule.question[language],
+      relatedEvidence,
     }];
   });
   if (findings.some((finding) => finding.id === "payment-contingent")) {

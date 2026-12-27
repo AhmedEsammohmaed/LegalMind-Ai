@@ -4,6 +4,8 @@ LegalMind is a contract review prototype for freelancers, starting with Egypt an
 
 ## Run locally
 
+Contract reports include bilingual review cards with matched wording, possible commercial impact and suggested discussion steps. Review marks are temporary. The screening uses text patterns and can miss relevant clauses.
+
 Legal chat uses local retrieval over contract passages and curated legal summaries. See [RAG setup and corpus import](docs/RAG.md) to add reviewed legal excerpts.
 
 Install Node.js 22.13 or newer, open PowerShell in this folder, then run:

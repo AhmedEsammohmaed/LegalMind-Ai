@@ -7,6 +7,7 @@ import { extractPartyCandidates } from "@/lib/contract-parties";
 import { extractContractJurisdictionTerms } from "@/lib/contract-jurisdiction-terms";
 import { getLegalResearchVerification } from "@/lib/legal-research-verification";
 import { readBoundedRequestBody } from "@/lib/request-body";
+import { getContractReviewInsight } from "@/lib/contract-review-insights";
 
 const MAX_ANALYSIS_CHARACTERS = 80_000;
 const MAX_ANALYSIS_BODY_BYTES = 512 * 1024;
@@ -48,7 +49,10 @@ export async function POST(request: Request) {
     return jsonResponse({ error: { code: "INVALID_JURISDICTION", message: "Choose a supported jurisdiction option." } }, 400);
   }
 
-  const findings = analyzeContract(text, language as AnalysisLanguage);
+  const findings = analyzeContract(text, language as AnalysisLanguage).map((finding) => ({
+    ...finding,
+    review: getContractReviewInsight(finding.id, language, finding.evidence),
+  }));
   const contractFacts = extractContractFacts(text, language as AnalysisLanguage);
   const obligations = extractObligationCandidates(text, contractFacts);
   const sections = extractContractSections(text);
