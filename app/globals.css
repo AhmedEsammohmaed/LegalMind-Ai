@@ -148,6 +148,8 @@
 .redline-comparison del{background:#fbe3e0;color:#81251b;text-decoration:line-through}
 .redline-comparison ins{background:#dff3e2;color:#205c31;text-decoration:underline}
 .redline-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.negotiation-assistant{margin-top:14px;padding:12px;border:1px solid #dce7dd;border-radius:7px;background:#fff}
+.negotiation-assistant>summary{cursor:pointer;font-weight:600;color:#28513b}
 @media(max-width:720px){.redline-comparison{grid-template-columns:1fr}}
 .analysis-finding{padding:14px;border:1px solid #e7ece8;border-radius:8px;background:#fcfdfc}
 .finding-category{color:#78857d;font-size:8px;font-weight:700;letter-spacing:.4px;text-transform:uppercase}

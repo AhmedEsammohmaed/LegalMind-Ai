@@ -78,11 +78,11 @@ The repository has a Next.js interface, in-memory PDF/DOCX text extraction with 
 
 **Goal:** Help users discuss changes without silently rewriting legal commitments.
 
-**Progress:** A user-authored negotiation brief can be prepared from a selected finding. It keeps the extracted wording beside the user's own proposed wording, records goals, rationale, tradeoffs, and unresolved questions, and exports only after explicit user input. No AI-generated alternatives or legal validation are provided.
+**Progress:** Users can request an AI clause draft with explicit provider consent, compare original and proposed wording, edit it, and export after marking it reviewed for discussion. The negotiation assistant separately asks for consent to send the clause excerpt and negotiation goal, then prepares talking points, an editable opening message, a fallback position, and questions about limits and unresolved terms. Users can copy the message or export the plan. Outputs are session-only drafts and are not legal advice or verified jurisdiction-specific terms.
 
-**Deliverables:** Alternatives tied to user goals and source clause; side-by-side original/proposed text; change rationale, assumptions, tradeoffs, and unresolved fields; copy/export only after explicit user review.
+**Deliverables:** Alternatives tied to user goals and source clause; side-by-side original/proposed text; change rationale, assumptions, tradeoffs, and unresolved fields; negotiation points and editable messages; copy/export only after explicit consent and user review.
 
-**Exit criteria:** Proposed text is labeled as a draft for qualified review, never an automatically valid clause; no provision is invented as jurisdiction compliant; the user can reject or edit every change.
+**Exit criteria:** Proposed text is labeled as a draft for qualified review, never an automatically valid clause; no provision is invented as jurisdiction compliant; the user can reject or edit every change. Formal negotiation evaluation and qualified lawyer review remain open.
 
 ### 9. Accounts, persistence, privacy, and operations
 
