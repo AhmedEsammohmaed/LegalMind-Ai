@@ -1,6 +1,8 @@
 export type OcrReviewWarning = {
   id: string;
   pageNumber: number;
+  repeatedValue: string;
+  correctionContext: string;
   evidence: string;
   message: string;
 };
@@ -22,6 +24,8 @@ export function findOcrReviewWarnings(
       warnings.push({
         id: `payment-number-review-${page.pageNumber}-${index}`,
         pageNumber: page.pageNumber,
+        repeatedValue: repeated,
+        correctionContext: lines[index].trim().slice(0, 280),
         evidence,
         message: "OCR read the same long number more than once in Arabic payment wording. Check whether the original uses a percentage sign (%) or currency amount; the extracted text has not been corrected.",
       });
