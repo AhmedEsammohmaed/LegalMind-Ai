@@ -28,6 +28,8 @@ export function MyContracts({ signedIn, onRequireSignIn, onOpenInCreator }: Prop
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [filterType, setFilterType] = useState("all");
+  const [filterStatus, setFilterStatus] = useState("all");
+  const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
 
   async function loadContracts() {
@@ -117,6 +119,22 @@ export function MyContracts({ signedIn, onRequireSignIn, onOpenInCreator }: Prop
     }
   }
 
+  async function updateStatus(id: string, status: ContractSummary["status"]) {
+    setBusyId(id); setError("");
+    try {
+      const response = await fetch(`/api/contracts/${id}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error ?? "Could not update contract status.");
+      setContracts((current) => current.map((item) => item.id === id
+        ? { ...item, status: result.contract.status, updatedAt: result.contract.updatedAt }
+        : item));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not update contract status.");
+    } finally { setBusyId(null); }
+  }
+
   if (!signedIn) {
     return (
       <section className="contract-facts-card empty-state-card">
@@ -128,7 +146,11 @@ export function MyContracts({ signedIn, onRequireSignIn, onOpenInCreator }: Prop
     );
   }
 
-  const filtered = filterType === "all" ? contracts : contracts.filter((item) => item.contractType === filterType);
+  const normalizedSearch = search.trim().toLocaleLowerCase();
+  const filtered = contracts.filter((item) =>
+    (filterType === "all" || item.contractType === filterType)
+    && (filterStatus === "all" || item.status === filterStatus)
+    && (!normalizedSearch || `${item.title} ${item.contractType} ${item.jurisdiction}`.toLocaleLowerCase().includes(normalizedSearch)));
 
   return (
     <section className="contract-facts-card">
@@ -136,11 +158,16 @@ export function MyContracts({ signedIn, onRequireSignIn, onOpenInCreator }: Prop
         <div>
           <div className="step-label"><span>DB</span> SAVED IN {storageMode === "postgres" ? "CLOUD POSTGRESQL" : "LOCAL SQLITE"}</div>
           <h2>My Contracts ({filtered.length})</h2>
+          <div className="workspace-counts"><span>{contracts.filter((item) => item.status === "draft").length} drafts</span><span>{contracts.filter((item) => item.status === "needs-review").length} need review</span><span>{contracts.filter((item) => item.status === "reviewed").length} reviewed</span></div>
         </div>
         <div className="history-controls">
+          <input className="workspace-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search contracts" aria-label="Search contracts" />
           <select value={filterType} onChange={(e) => setFilterType(e.target.value)} aria-label="Filter by contract type">
             <option value="all">All types</option>
             {CONTRACT_TYPES.map((type) => <option key={type.id} value={type.id}>{type.labelEn}</option>)}
+          </select>
+          <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} aria-label="Filter by review status">
+            <option value="all">All statuses</option><option value="draft">Draft</option><option value="needs-review">Needs review</option><option value="reviewed">Reviewed</option>
           </select>
           <button type="button" className="secondary-button" onClick={() => void loadContracts()} disabled={loading}>Refresh</button>
         </div>
@@ -149,7 +176,7 @@ export function MyContracts({ signedIn, onRequireSignIn, onOpenInCreator }: Prop
       {error && <p className="file-error" role="alert">{error}</p>}
       {loading && <p className="chat-loading">Loading saved contracts…</p>}
       {!loading && filtered.length === 0 && (
-        <p className="analysis-empty">No saved contracts yet. Create a contract draft and save it with storage consent to see it here.</p>
+        <p className="analysis-empty">{contracts.length === 0 ? "No saved contracts yet. Create a contract draft and save it with storage consent to see it here." : "No contracts match these filters."}</p>
       )}
 
       {filtered.length > 0 && (
@@ -166,6 +193,7 @@ export function MyContracts({ signedIn, onRequireSignIn, onOpenInCreator }: Prop
                 </div>
               </div>
               <div className="history-item-actions">
+                <label className="workspace-status-control">Review status<select value={item.status} disabled={busyId === item.id} onChange={(e) => void updateStatus(item.id, e.target.value as ContractSummary["status"])}><option value="draft">Draft</option><option value="needs-review">Needs review</option><option value="reviewed">Reviewed</option></select></label>
                 <button type="button" className="secondary-button" disabled={busyId === item.id} onClick={() => void reopenContract(item.id)}>Edit</button>
                 <button type="button" className="secondary-button" disabled={busyId === item.id} onClick={() => void printContract(item.id)}>PDF</button>
                 <button type="button" className="secondary-button danger-ghost" disabled={busyId === item.id} onClick={() => void removeContract(item.id)}>Delete</button>

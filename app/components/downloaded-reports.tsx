@@ -25,6 +25,8 @@ export function DownloadedReports({ signedIn, onRequireSignIn }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [reportType, setReportType] = useState("all");
 
   async function loadReports() {
     if (!signedIn) return;
@@ -112,25 +114,31 @@ export function DownloadedReports({ signedIn, onRequireSignIn }: Props) {
     );
   }
 
+  const normalizedSearch = search.trim().toLocaleLowerCase();
+  const filteredReports = reports.filter((item) =>
+    (reportType === "all" || item.reportType === reportType)
+    && (!normalizedSearch || `${item.fileName} ${item.summary} ${item.jurisdiction}`.toLocaleLowerCase().includes(normalizedSearch)));
+
   return (
     <section className="contract-facts-card">
       <div className="history-header">
         <div>
           <div className="step-label"><span>PDF</span> REPORT HISTORY</div>
-          <h2>Downloaded Reports ({reports.length})</h2>
+          <h2>Workspace activity ({filteredReports.length})</h2>
+          <div className="workspace-counts"><span>{reports.filter((item) => item.reportType === "review").length} reviews</span><span>{reports.filter((item) => item.reportType === "draft").length} drafts</span><span>{reports.filter((item) => item.reportType === "negotiation").length} negotiation briefs</span></div>
         </div>
-        <button type="button" className="secondary-button" onClick={() => void loadReports()} disabled={loading}>Refresh</button>
+        <div className="history-controls"><input className="workspace-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search reports" aria-label="Search reports"/><select value={reportType} onChange={(event) => setReportType(event.target.value)} aria-label="Filter by report type"><option value="all">All activity</option><option value="review">Reviews</option><option value="draft">Drafts</option><option value="negotiation">Negotiation briefs</option></select><button type="button" className="secondary-button" onClick={() => void loadReports()} disabled={loading}>Refresh</button></div>
       </div>
 
       {error && <p className="file-error" role="alert">{error}</p>}
       {loading && <p className="chat-loading">Loading report history…</p>}
-      {!loading && reports.length === 0 && (
-        <p className="analysis-empty">No downloaded reports recorded yet. Export a contract PDF or review report while signed in to see it here.</p>
+      {!loading && filteredReports.length === 0 && (
+        <p className="analysis-empty">{reports.length === 0 ? "No workspace activity yet. Save a contract or export a review, draft, or negotiation report while signed in." : "No activity matches these filters."}</p>
       )}
 
-      {reports.length > 0 && (
+      {filteredReports.length > 0 && (
         <div className="history-list">
-          {reports.map((item) => (
+          {filteredReports.map((item) => (
             <article className="history-item" key={item.id}>
               <div className="history-item-main">
                 <strong>{item.fileName}</strong>

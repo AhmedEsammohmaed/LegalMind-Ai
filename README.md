@@ -14,6 +14,8 @@ Review results include a limited obligation and deadline register. Explicit cand
 
 The extraction view also supports a personal playbook: add preferred terms and phrases, then see exact text matches and source excerpts in the current reviewed text. Playbook rules are stored in the browser only and are not sent with the contract. A missing phrase prompts manual review; it does not mean a contract term is unmet.
 
+The signed-in workspace lets you search and filter saved contracts and report activity. Contract review status can be updated from the workspace; review, draft and negotiation reports can be filtered separately. Saved data remains account-scoped.
+
 Legal chat uses local retrieval over contract passages and curated legal summaries. See [RAG setup and corpus import](docs/RAG.md) to add reviewed legal excerpts.
 
 Install Node.js 22.13 or newer, open PowerShell in this folder, then run:
