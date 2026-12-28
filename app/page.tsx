@@ -445,52 +445,53 @@ export default function Home() {
 
         <div className={`content ${showReport || extraction ? "report-content" : ""}`}>
           {workspaceMode === "choose" ? (
-            <section className="mode-picker">
-              <div className="welcome-row">
-                <div>
-                  <div className="eyebrow"><span className="eyebrow-line"/> {currentUser ? `WELCOME BACK` : "YOUR LEGALMIND WORKSPACE"}</div>
-                  <h1>How can we<br className="desktop-break"/> <em>help today?</em></h1>
-                  <p className="welcome-copy">Create structured contracts, review uploaded PDF/DOCX agreements, chat with LegalMind AI, and manage your saved documents.</p>
+            <section className="mode-picker counsel-dashboard">
+              <div className="dashboard-hero">
+                <div className="dashboard-hero-copy">
+                  <div className="hero-kicker"><span/> COUNSEL WORKSPACE <span className="hero-kicker-rule"/></div>
+                  <h1>{currentUser ? <>Welcome back,<br/><em>counsel.</em></> : <>Make the next<br/><em>move with clarity.</em></>}</h1>
+                  <p>Draft with structure. Review with evidence. Keep every agreement moving from first draft to final sign-off.</p>
+                  <div className="hero-actions">
+                    <button className="hero-primary" onClick={() => { setCreatorInitialContract(null); setCreatorKey((k) => k + 1); setWorkspaceMode("create"); }}>Draft an agreement <Icon name="arrow" size={18}/></button>
+                    <button className="hero-secondary" onClick={() => setWorkspaceMode("review")}>Review a document <Icon name="file" size={17}/></button>
+                  </div>
+                  <div className="hero-footnote"><Icon name="shield" size={15}/> Private workspace <span/> Built for bilingual legal work</div>
                 </div>
-                <div className="welcome-stamp"><div className="stamp-icon"><Icon name="scale" size={25}/></div><div><strong>LegalMind AI</strong><span>{currentUser ? currentUser.email : "Egypt & UAE contract platform"}</span></div></div>
+                <div className="hero-document" aria-label="Illustration of a structured contract review">
+                  <div className="hero-document-orbit orbit-one"/><div className="hero-document-orbit orbit-two"/>
+                  <div className="document-sheet">
+                    <div className="document-sheet-top"><span className="document-monogram"><Icon name="scale" size={17}/></span><span>AGREEMENT<br/>REVIEW</span><i/></div>
+                    <div className="document-line document-line-title"/><div className="document-line short"/><div className="document-gap"/>
+                    <div className="document-section-label">KEY TERMS</div><div className="document-line"/><div className="document-line medium"/><div className="document-line short"/>
+                    <div className="document-marked"><span/><div><b>Clause to review</b><i/><i/></div></div>
+                    <div className="document-line medium"/><div className="document-line short"/>
+                    <div className="document-signature"><span>PARTIES</span><span>DATE</span></div>
+                  </div>
+                  <div className="review-seal"><Icon name="check" size={17}/><span>Evidence<br/>linked</span></div>
+                  <div className="hero-doc-caption"><span>LEGALMIND / 01</span><span>STRUCTURED REVIEW</span></div>
+                </div>
               </div>
-              <div className="mode-cards">
-                <button className="mode-card" onClick={() => { setCreatorInitialContract(null); setCreatorKey((k) => k + 1); setWorkspaceMode("create"); }}>
-                  <span className="mode-card-icon"><Icon name="plus" size={25}/></span>
-                  <span className="step-label"><span>01</span> NEW CONTRACT</span>
-                  <strong>Create Contract</strong>
-                  <span>Build Freelance, Employment, Service, NDA, Rental, Commercial, or Sale agreements with numbered clauses and PDF export.</span>
-                  <span className="mode-card-action">Start contract creator <Icon name="arrow" size={17}/></span>
+
+              <div className="dashboard-section-head"><div><span className="section-index">01 / WORKFLOW</span><h2>Where would you like to begin?</h2></div><p>Choose a task to open its dedicated workspace.</p></div>
+              <div className="workflow-grid">
+                <button className="workflow-card workflow-card-primary" onClick={() => { setCreatorInitialContract(null); setCreatorKey((k) => k + 1); setWorkspaceMode("create"); }}>
+                  <span className="workflow-number">01</span><span className="workflow-icon"><Icon name="plus" size={22}/></span><span className="workflow-tag">DRAFTING DESK</span>
+                  <strong>Create a contract</strong><span className="workflow-description">Build a structured agreement from guided terms, then review and export the draft.</span><span className="workflow-link">Open drafting desk <Icon name="arrow" size={16}/></span>
                 </button>
-                <button className="mode-card" onClick={() => setWorkspaceMode("review")}>
-                  <span className="mode-card-icon"><Icon name="file" size={25}/></span>
-                  <span className="step-label"><span>02</span> EXISTING CONTRACT</span>
-                  <strong>Review Contract</strong>
-                  <span>Upload PDF or DOCX, run Arabic/English OCR, screen key &amp; missing clauses, and download PDF review reports.</span>
-                  <span className="mode-card-action">Upload &amp; review <Icon name="arrow" size={17}/></span>
-                </button>
-              </div>
-              <div className="dashboard-secondary-grid">
-                <button className="mode-card mode-card-compact" onClick={() => setWorkspaceMode("chat")}>
-                  <span className="mode-card-icon"><Icon name="chat" size={23}/></span>
-                  <strong>AI Legal Chat</strong>
-                  <span>Continuous Arabic/English chat with history and retry support.</span>
-                  <span className="mode-card-action">Open chat <Icon name="arrow" size={17}/></span>
-                </button>
-                <button className="mode-card mode-card-compact" onClick={() => setWorkspaceMode("contracts")}>
-                  <span className="mode-card-icon"><Icon name="scale" size={23}/></span>
-                  <strong>My Contracts</strong>
-                  <span>Access, edit, export, or delete contracts saved to your account.</span>
-                  <span className="mode-card-action">View saved contracts <Icon name="arrow" size={17}/></span>
-                </button>
-                <button className="mode-card mode-card-compact" onClick={() => setWorkspaceMode("reports")}>
-                  <span className="mode-card-icon"><Icon name="clock" size={23}/></span>
-                  <strong>Downloaded Reports</strong>
-                  <span>Reopen your exported review reports and contract PDFs anytime.</span>
-                  <span className="mode-card-action">View reports <Icon name="arrow" size={17}/></span>
+                <button className="workflow-card workflow-card-primary" onClick={() => setWorkspaceMode("review")}>
+                  <span className="workflow-number">02</span><span className="workflow-icon"><Icon name="file" size={22}/></span><span className="workflow-tag">REVIEW DESK</span>
+                  <strong>Review an agreement</strong><span className="workflow-description">Extract PDF or Word text, verify it, and inspect screening findings with source evidence.</span><span className="workflow-link">Open review desk <Icon name="arrow" size={16}/></span>
                 </button>
               </div>
-              <p className="mode-note"><Icon name="shield" size={16}/> LegalMind provides structured drafting and screening support — not legal advice. Have qualified local counsel review contracts before signing.</p>
+
+              <div className="workspace-tools">
+                <div className="tools-heading"><span className="section-index">02 / YOUR TOOLS</span><span>Quick access</span></div>
+                <button onClick={() => setWorkspaceMode("chat")}><span className="tool-icon"><Icon name="chat" size={19}/></span><span><b>Legal assistant</b><small>Ask a question or explore a clause</small></span><Icon name="chevron" size={17}/></button>
+                <button onClick={() => setWorkspaceMode("contracts")}><span className="tool-icon"><Icon name="scale" size={19}/></span><span><b>Contract vault</b><small>Open agreements saved to your account</small></span><Icon name="chevron" size={17}/></button>
+                <button onClick={() => setWorkspaceMode("reports")}><span className="tool-icon"><Icon name="clock" size={19}/></span><span><b>Report archive</b><small>Return to exported reviews and drafts</small></span><Icon name="chevron" size={17}/></button>
+                <aside className="tools-trust"><Icon name="shield" size={21}/><div><b>Work with a clear record</b><p>Review findings keep the related contract wording close by, so you can check the evidence before acting.</p></div></aside>
+              </div>
+              <p className="mode-note"><Icon name="shield" size={16}/> LegalMind supports drafting and initial screening. Confirm findings and final wording with qualified local counsel.</p>
             </section>
           ) : workspaceMode === "create" ? (
             <>
