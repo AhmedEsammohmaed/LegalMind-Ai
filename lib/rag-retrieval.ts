@@ -37,6 +37,7 @@ const groups = [
   ["confidentiality", "confidential", "secret", "سرية", "سري"],
 ];
 const stop = new Set(["the", "and", "for", "that", "this", "what", "when", "does", "are", "with", "from", "how", "can", "contract", "هل", "في", "من", "على", "ما", "هو", "العقد"]);
+const passageTokenCache = new Map<string, string[]>();
 
 function tokenize(text: string): string[] {
   return (text.toLowerCase().normalize("NFKC").replace(/[\u064B-\u065F\u0670ـ]/gu, "")
@@ -58,7 +59,12 @@ function queryTokens(query: string): string[] {
 export function rankPassages<T extends { text: string }>(items: T[], query: string, limit: number): T[] {
   const terms = queryTokens(query);
   const docs = items.map((item, index) => {
-    const words = tokenize(item.text);
+    let words = passageTokenCache.get(item.text);
+    if (!words) {
+      words = tokenize(item.text);
+      if (passageTokenCache.size >= 512) passageTokenCache.delete(passageTokenCache.keys().next().value as string);
+      passageTokenCache.set(item.text, words);
+    }
     const counts = new Map<string, number>();
     for (const word of words) counts.set(word, (counts.get(word) ?? 0) + 1);
     return { item, index, length: words.length, counts };
@@ -122,18 +128,19 @@ export function retrieveContractPassages(text: string, query: string, limit = 6)
     .map((passage, index) => ({ ...passage, id: `S${index + 1}` }));
 }
 
+const importedIds = new Set(LEGAL_CORPUS.map((s) => s.id));
+const LEGAL_PASSAGES: LegalPassage[] = [
+  ...LEGAL_CORPUS,
+  ...PROVISION_SNAPSHOTS.filter((s) => !importedIds.has(s.id)).map((s) => ({
+    id: s.id, citation: s.citation, url: s.officialUrl, jurisdiction: s.jurisdiction,
+    kind: s.snapshotType, text: s.text, checkedOn: s.checkedOn, caveat: s.territorialCaveat,
+    topic: s.topicId,
+  })),
+];
+
 export function retrieveLegalPassages(query: string, jurisdiction: Jurisdiction, limit = 4): LegalPassage[] {
-  if (jurisdiction === "I’m not sure") return [];
-  const importedIds = new Set(LEGAL_CORPUS.map((s) => s.id));
-  const corpus: LegalPassage[] = [
-    ...LEGAL_CORPUS,
-    ...PROVISION_SNAPSHOTS.filter((s) => !importedIds.has(s.id)).map((s) => ({
-      id: s.id, citation: s.citation, url: s.officialUrl, jurisdiction: s.jurisdiction,
-      kind: s.snapshotType, text: s.text, checkedOn: s.checkedOn, caveat: s.territorialCaveat,
-      topic: s.topicId,
-    })),
-  ];
-  return rankPassages(corpus.filter((s) => s.jurisdiction === jurisdiction)
+  if (jurisdiction === "I’m not sure" || !query.trim()) return [];
+  return rankPassages(LEGAL_PASSAGES.filter((s) => s.jurisdiction === jurisdiction)
     .map((s) => ({ ...s, text: s.text, searchText: `${s.text} ${s.citation} ${s.caveat} ${(s.topic ?? "").replace(/-/gu, " ")} ${s.searchTerms ?? ""}` }))
     .map((s) => ({ ...s, passageText: s.text, text: s.searchText })), query, limit)
     .map((s) => ({

@@ -9,8 +9,8 @@ export const maxDuration = 60;
 
 const MAX_BODY_BYTES = 256 * 1024;
 const MAX_QUESTION_CHARACTERS = 4_000;
-const MAX_HISTORY_MESSAGES = 24;
-const MAX_HISTORY_MESSAGE_CHARACTERS = 4_000;
+const MAX_HISTORY_MESSAGES = 10;
+const MAX_HISTORY_MESSAGE_CHARACTERS = 2_000;
 
 function jsonResponse(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store, max-age=0" } });
@@ -58,22 +58,22 @@ export async function POST(request: Request) {
   const kbMatches = retrieveLegalPassages(data.question, jurisdiction, 4)
     .map((source, index) => ({ ...source, label: `L${index + 1}` }));
   const kbBlock = kbMatches.length
-    ? `\n\nRetrieved legal context. Cite sources using their labels and distinguish summaries from official excerpts. Check territorial caveats.\n${kbMatches.map((m) => `[${m.label}] ${m.citation} (${m.kind}, checked ${m.checkedOn}): ${m.text}\n${m.caveat}`).join("\n\n")}`
+    ? `\n\nRetrieved legal context for ${jurisdiction}. Use only passages that directly support the answer. Cite every legal or jurisdiction-specific claim with the exact supplied label (for example [L1]). If the passages do not support a claim, say so. Distinguish official excerpts from curated summaries and include material territorial caveats.\n${kbMatches.map((m) => `[${m.label}] ${m.citation} (${m.kind}; checked ${m.checkedOn}): ${m.text}\nCaveat: ${m.caveat}`).join("\n\n")}`
     : "";
 
   const instructions = [
-    "You are LegalMind, a helpful general-purpose AI assistant. Answer clearly and adapt to the user's language.",
-    "For legal questions, provide general information only. Do not claim to be a lawyer, give definitive legal advice, or state that a law is currently in force unless verified. Encourage qualified local counsel for decisions with legal consequences.",
-    "Do not invent facts or sources. Cite retrieved legal context using its supplied labels. State uncertainty plainly and ask a short follow-up when needed.",
-    "Do not name statutory articles or make claims about legislation from memory. If no relevant legal context is available, say that the source could not be checked.",
+    `You are LegalMind, a concise bilingual assistant. Reply in ${data.language === "ar" ? "Arabic" : "English unless the user clearly writes in Arabic"}. Start with the direct answer, then give a short explanation and practical next step when useful.`,
+    "For legal questions, provide general information only. Never claim to be a lawyer, give definitive legal advice, or say a law is currently in force unless the retrieved source supports that statement. Encourage qualified local counsel for consequential decisions.",
+    "Do not invent facts, citations, or URLs. Use only retrieved passages for specific legal claims; cite them inline with their exact labels. If retrieval is empty or weak, be transparent and ask the user to choose a jurisdiction or provide an authoritative source. Keep answers focused and avoid repeating the question.",
+    "When the question is not legal, answer normally and do not add irrelevant legal disclaimers.",
   ].join(" ") + kbBlock;
 
   const result = await callOpenRouterWithFallback({
-    maxTokens: 1200,
-    timeoutMs: 55_000,
+    maxTokens: 850,
+    timeoutMs: 40_000,
     messages: [
       { role: "system", content: instructions },
-      ...history,
+      ...history.slice(-MAX_HISTORY_MESSAGES),
       { role: "user", content: data.question },
     ],
   });
@@ -85,5 +85,5 @@ export async function POST(request: Request) {
   if (unknownCitationLabels(result.answer, kbMatches.map((s) => s.label)).length) {
     return jsonResponse({ error: { code: "UNRECOGNIZED_CITATION", message: "The answer cited a source outside the retrieved passages. Please retry.", retryable: true } }, 502);
   }
-  return jsonResponse({ answer: result.answer, modelUsed: result.modelUsed, legalSources: kbMatches.filter((source) => result.answer.includes(`[${source.label}]`)) });
+  return jsonResponse({ answer: result.answer, modelUsed: result.modelUsed, legalSources: kbMatches });
 }

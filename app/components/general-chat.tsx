@@ -126,7 +126,7 @@ export function GeneralChat({ signedIn = false }: Props) {
       const response = await fetch("/api/assistant-chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: currentQuestion, history, jurisdiction, consentToProvider: consented }),
+        body: JSON.stringify({ question: currentQuestion, history: history.slice(-10), jurisdiction, language, consentToProvider: consented }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error?.message ?? "The assistant could not answer.");
@@ -200,7 +200,7 @@ export function GeneralChat({ signedIn = false }: Props) {
             <p className="fact-limit-note">
               {isAr
                 ? "يعمل عبر OpenRouter. قد يطبق المزود المجاني حدود استخدام (Rate Limits) أو سياق محدودة."
-                : "Powered by OpenRouter. Free router models may have rate limits or context limits (max 24 recent turns sent per request, 4,000 chars per message)."}
+                : "Answers use retrieved legal references when available. Choose a jurisdiction to get relevant source links; verify the source text before relying on it."}
             </p>
           </div>
           <div className="chat-toolbar">
@@ -256,13 +256,13 @@ export function GeneralChat({ signedIn = false }: Props) {
 
         <form className="chat-form" onSubmit={sendQuestion}>
           <label className="sr-only" htmlFor="general-chat-question">{isAr ? "رسالتك" : "Your message"}</label>
-          <textarea
+            <textarea
             id="general-chat-question"
             value={question}
             onChange={(event) => { setQuestion(event.target.value); setError(""); }}
             maxLength={4000}
             rows={3}
-            placeholder={isAr ? "اكتب سؤالك القانوني العام أو موضوعك…" : "Ask a question or start a conversation…"}
+            placeholder={isAr ? "اسأل سؤالاً أو اطلب شرح بند…" : "Ask a question, explain a clause, or request sources…"}
             disabled={!consented || sending}
           />
           <button className="primary-button" type="submit" disabled={!consented || sending || !question.trim()}>
