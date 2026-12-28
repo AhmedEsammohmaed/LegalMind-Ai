@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "evaluate:analysis": "node scripts/evaluate-legal-analysis.cjs",
     "evaluate:quality": "node scripts/evaluate-review-quality.cjs",
+    "benchmark:ocr": "node scripts/benchmark-ocr.cjs",
     "rag:import": "node scripts/import-legal-corpus.mjs",
     "test": "node scripts/test-platform.cjs",
     "db:migrate-local-accounts": "node scripts/migrate-auth-sqlite-to-postgres.cjs"

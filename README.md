@@ -18,6 +18,8 @@ The signed-in workspace lets you search and filter saved contracts and report ac
 
 Run `npm run evaluate:quality` for the bilingual synthetic screening coverage report. See [evaluation scope and how to add permissioned lawyer-reviewed labels](docs/evaluation/QUALITY.md). The checked-in examples are synthetic and do not establish legal accuracy.
 
+For a scanned fixture, save the `/api/extract` JSON response and run `npm run benchmark:ocr -- <ground-truth.txt> <extract.json> --synthetic-fixture`; add `--arabic` for Arabic normalization and `--require="phrase" --fail-on-missing` to check critical text. See the [OCR evaluation checklist](docs/evaluation/CHECKLIST.md).
+
 Legal chat uses local retrieval over contract passages and curated legal summaries. See [RAG setup and corpus import](docs/RAG.md) to add reviewed legal excerpts.
 
 Install Node.js 22.13 or newer, open PowerShell in this folder, then run:
