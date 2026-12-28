@@ -12,6 +12,8 @@ The extraction view can compare the reviewed text with a second PDF or DOCX vers
 
 Review results include a limited obligation and deadline register. Explicit candidate dates can be added to an `.ics` calendar only after the user checks each one against the source. Relative periods remain unresolved; the app does not schedule reminders or calculate dates from unverified triggers.
 
+The extraction view also supports a personal playbook: add preferred terms and phrases, then see exact text matches and source excerpts in the current reviewed text. Playbook rules are stored in the browser only and are not sent with the contract. A missing phrase prompts manual review; it does not mean a contract term is unmet.
+
 Legal chat uses local retrieval over contract passages and curated legal summaries. See [RAG setup and corpus import](docs/RAG.md) to add reviewed legal excerpts.
 
 Install Node.js 22.13 or newer, open PowerShell in this folder, then run:
