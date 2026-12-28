@@ -110,6 +110,19 @@
 .ocr-correction label{display:grid;flex:1;gap:5px;min-width:220px}
 .ocr-correction input{padding:8px;border:1px solid #d9cda9;border-radius:5px;background:#fff;font:inherit}
 .ocr-correction>span{font-size:11px;color:#477458}
+.contract-comparison{margin:14px 0;padding:14px;border:1px solid #dce7dd;border-radius:8px;background:#f8faf8}
+.contract-comparison>summary{cursor:pointer;font-weight:650;color:#28513b}
+.comparison-file-label{display:grid;gap:6px;margin:10px 0;font-size:12px;font-weight:600}
+.comparison-file-label input{max-width:100%;padding:9px;border:1px solid #cbd8ce;border-radius:6px;background:#fff;color:#34453b;font:inherit}
+.comparison-summary{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.comparison-summary span{padding:6px 9px;border:1px solid #dce7dd;border-radius:16px;background:#fff;color:#52665a;font-size:11px}
+.comparison-diff{max-height:560px;overflow:auto;margin:10px 0;border:1px solid #e1e8e2;border-radius:6px;background:#fff}
+.comparison-diff p{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px;margin:0;padding:7px 9px;border-bottom:1px solid #f0f2f0;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}
+.comparison-diff p:last-child{border-bottom:0}
+.comparison-same{color:#65746a}
+.comparison-added{background:#edf8ef;color:#245c35}
+.comparison-removed{background:#fff0ed;color:#87372b}
+@media(max-width:720px){.comparison-diff p{font-size:11px}}
 .extracted-text-card{padding:18px;background:#fff;border:1px solid var(--line);border-radius:9px}
 .extracted-text-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .extracted-text-heading h2{font-family:var(--serif);font-size:20px;font-weight:500;color:#2d3b35;margin:8px 0 0}

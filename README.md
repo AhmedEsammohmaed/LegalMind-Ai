@@ -8,6 +8,8 @@ Contract reports include bilingual review cards with matched wording, possible c
 
 Review cards also offer AI clause revisions with an editable comparison, highlighted changes and a Markdown export. Generating a draft requires OpenRouter configuration and explicit consent for the selected text and goal. Drafts remain in the current report session.
 
+The extraction view can compare the reviewed text with a second PDF or DOCX version. Added, removed and unchanged lines are highlighted, and the comparison can be downloaded as Markdown. This is a text diff and does not assess legal meaning.
+
 Legal chat uses local retrieval over contract passages and curated legal summaries. See [RAG setup and corpus import](docs/RAG.md) to add reviewed legal excerpts.
 
 Install Node.js 22.13 or newer, open PowerShell in this folder, then run:
@@ -26,6 +28,7 @@ Open `http://localhost:3000`. Stop the server with `Ctrl+C`.
 - Uploaded documents are processed in server memory and are not written to disk by the extraction endpoint. When the user requests screening, the extracted text is sent to `/api/analyze`.
 - PDF processing is limited to 200 pages, and OCR is limited to 10 sparse-text pages per request. OCR confidence is an automated estimate; verify all OCR text against the source. DOCX archives are checked for unsafe expansion. Extracted text is capped at 200,000 characters. PDF responses also include per-page text-layer/OCR provenance and OCR confidence signals. These describe extraction method, not text accuracy.
 - Before analysis, users can edit a session-only working copy of extracted text. The original extraction remains available for comparison; analysis and contract chat use the edited copy. The source file is not modified and these edits are not persisted.
+- From the extraction view, users can extract a second PDF or DOCX and compare it with the current reviewed text. The comparison is session-only and labels exact text lines as added, removed or unchanged; it does not interpret legal effect.
 - OCR runs locally in the app server with Tesseract.js and installed Arabic/English language data.
 - `POST /api/analyze` returns conservative, verbatim candidate amounts, dates, and payment periods with source-page references when available; it also runs a transparent bilingual rule screen over extracted text. It flags selected clause topics and returns source wording, a plain-language explanation, and a question to discuss. It does not determine legal risk, interpret the full contract, or verify current law.
 - Contract chat and general AI chat use OpenRouter. Configure `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` in `.env.local`; the free router may be rate-limited. Contract chat requires consent and sends selected text passages, not the original file.
