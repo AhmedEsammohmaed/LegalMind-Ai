@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LegalMind quality evaluation dataset",
+  "description": "Permissioned evaluation cases. Use exhaustive labels only when every relevant finding is annotated for a case.",
+  "type": "object",
+  "required": ["metadata", "cases"],
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "required": ["reviewStatus", "description"],
+      "properties": {
+        "reviewStatus": { "enum": ["synthetic-unreviewed", "lawyer-reviewed"] },
+        "description": { "type": "string" },
+        "reviewerRole": { "type": "string", "description": "For lawyer-reviewed datasets, record qualification and jurisdiction scope without a person's name." },
+        "reviewedAt": { "type": "string", "format": "date" },
+        "jurisdictions": { "type": "array", "items": { "type": "string" } },
+        "permissionNote": { "type": "string" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "reviewStatus": { "const": "lawyer-reviewed" } }, "required": ["reviewStatus"] },
+          "then": { "required": ["reviewerRole", "reviewedAt", "jurisdictions", "permissionNote"] }
+        }
+      ],
+      "additionalProperties": true
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "language", "text", "expectedFindingIds", "exhaustive"],
+        "properties": {
+          "id": { "type": "string" },
+          "language": { "enum": ["en", "ar"] },
+          "text": { "type": "string", "minLength": 1 },
+          "expectedFindingIds": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+          "exhaustive": { "type": "boolean", "description": "True only if all relevant findings and negatives are fully annotated for this case." }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

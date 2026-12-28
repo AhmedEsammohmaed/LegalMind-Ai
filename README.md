@@ -16,6 +16,8 @@ The extraction view also supports a personal playbook: add preferred terms and p
 
 The signed-in workspace lets you search and filter saved contracts and report activity. Contract review status can be updated from the workspace; review, draft and negotiation reports can be filtered separately. Saved data remains account-scoped.
 
+Run `npm run evaluate:quality` for the bilingual synthetic screening coverage report. See [evaluation scope and how to add permissioned lawyer-reviewed labels](docs/evaluation/QUALITY.md). The checked-in examples are synthetic and do not establish legal accuracy.
+
 Legal chat uses local retrieval over contract passages and curated legal summaries. See [RAG setup and corpus import](docs/RAG.md) to add reviewed legal excerpts.
 
 Install Node.js 22.13 or newer, open PowerShell in this folder, then run:
