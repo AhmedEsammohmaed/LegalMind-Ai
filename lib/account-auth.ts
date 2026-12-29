@@ -247,6 +247,18 @@ export async function revokeSession(token: string | null) {
   }
 }
 
+/** Deletes a user's account row; dependent sessions and opt-in user data cascade via foreign keys. */
+export async function deleteAccount(userId: string): Promise<boolean> {
+  const pg = postgresPool();
+  if (pg) {
+    await ensurePostgresSchema(pg);
+    const result = await pg.query<{ id: string }>("DELETE FROM users WHERE id = $1 RETURNING id", [userId]);
+    return result.rows.length > 0;
+  }
+  const result = database().prepare("DELETE FROM users WHERE id = ?").run(userId);
+  return Number(result.changes) > 0;
+}
+
 export function readSessionToken(request: Request) {
   const cookies = request.headers.get("cookie") ?? "";
   const match = cookies.match(new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([^;]*)`));

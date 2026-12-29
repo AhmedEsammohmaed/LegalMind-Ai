@@ -19,6 +19,7 @@ export function AccountControl({
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [accountError, setAccountError] = useState("");
   const [error, setError] = useState("");
 
   const [prevOpenSignal, setPrevOpenSignal] = useState(openSignal);
@@ -74,6 +75,23 @@ export function AccountControl({
     try { await fetch("/api/auth/logout", { method: "POST" }); } finally { setUser(null); onUserChange?.(null); }
   }
 
+  async function deleteAccount() {
+    if (!user || !window.confirm("Delete your LegalMind account and all contracts, reports, and saved chat history? This cannot be undone.")) return;
+    setBusy(true);
+    setAccountError("");
+    try {
+      const response = await fetch("/api/auth/me", { method: "DELETE" });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error ?? "Account deletion failed.");
+      setUser(null);
+      onUserChange?.(null);
+    } catch (caught) {
+      setAccountError(caught instanceof Error ? caught.message : "Account deletion failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function close() {
     setOpen(false);
     setError("");
@@ -82,7 +100,7 @@ export function AccountControl({
 
   return (
     <>
-      {user ? <div className="account-actions"><span className="account-email" title={user.email}>{user.email}</span><button className="account-button" onClick={() => void signOut()}>Sign out</button></div> : <button className="account-button" onClick={() => { setCreating(false); setOpen(true); }} disabled={!ready}>Sign in</button>}
+      {user ? <div className="account-actions"><span className="account-email" title={user.email}>{user.email}</span><button className="account-button" onClick={() => void signOut()} disabled={busy}>Sign out</button><button className="account-delete-button" onClick={() => void deleteAccount()} disabled={busy}>Delete account</button>{accountError && <span className="account-inline-error" role="alert">{accountError}</span>}</div> : <button className="account-button" onClick={() => { setCreating(false); setOpen(true); }} disabled={!ready}>Sign in</button>}
       {open && <div className="account-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
         <section className="account-dialog" role="dialog" aria-modal="true" aria-labelledby="account-title">
           <button className="account-close" type="button" onClick={close} aria-label="Close">×</button>

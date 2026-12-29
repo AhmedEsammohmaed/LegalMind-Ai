@@ -1,0 +1,62 @@
+[
+  {
+    "id": "EG-CIVIL-CODE-131-1948",
+    "title": "Egyptian Civil Code, Law No. 131 of 1948",
+    "jurisdiction": "Egypt",
+    "issuingAuthority": "Egyptian legislature; government-hosted text at the Egyptian Tax Authority",
+    "primaryUrl": "https://eta.gov.eg/sites/default/files/2024-10/law-131-1948.pdf",
+    "statusUrl": "https://mof.gov.eg/ar/legislation/legislation-5fe86afe7bfc600007cc03c7",
+    "publicationDate": "1948-07-29",
+    "effectiveFrom": "1949-10-15",
+    "status": "listed-in-force-consolidation-not-verified",
+    "checkedOn": "2026-12-29",
+    "versionDescription": "Government-hosted Civil Code text. The government index lists Law 131/1948 as in force, but the linked code is not a verified current consolidated text; later amendments must be checked against the Egyptian Official Gazette.",
+    "territorialScope": "Egypt national civil law; special regimes and conflict-of-law questions may apply.",
+    "reviewStatus": "pending-counsel-review"
+  },
+  {
+    "id": "AE-CIVIL-TRANSACTIONS-25-2025",
+    "title": "UAE Federal Decree by Law No. 25 of 2025 Promulgating the Civil Transactions Law",
+    "jurisdiction": "United Arab Emirates",
+    "issuingAuthority": "United Arab Emirates, official legislation platform",
+    "primaryUrl": "https://uaelegislation.gov.ae/en/legislations/4011/download",
+    "statusUrl": "https://uaelegislation.gov.ae/en/legislations/4011",
+    "publicationDate": "2025-10-01",
+    "effectiveFrom": "2026-06-01",
+    "status": "official-text-effective-date-confirmed",
+    "checkedOn": "2026-12-29",
+    "versionDescription": "Official platform text states that Federal Decree by Law No. 25 of 2025 enters into force on 1 June 2026 and repeals Federal Law No. 5 of 1985. Amendments after the checked date are not covered.",
+    "territorialScope": "UAE federal civil transactions law; DIFC, ADGM, and other special regimes may differ.",
+    "reviewStatus": "pending-counsel-review"
+  },
+  {
+    "id": "EG-PERSONAL-DATA-151-2020",
+    "title": "Egypt Law No. 151 of 2020 Promulgating the Personal Data Protection Law",
+    "jurisdiction": "Egypt",
+    "issuingAuthority": "Egyptian legislature; official-gazette copy hosted by the Egyptian Supreme Council for Cybersecurity",
+    "primaryUrl": "https://escc.gov.eg/assets/docs/law-151-2020.pdf",
+    "statusUrl": "https://pdpc.gov.eg/en/laws-regulations",
+    "publicationDate": "2020-07-15",
+    "effectiveFrom": "2020-10-17",
+    "status": "official-text-and-2025-executive-regulations-indexed",
+    "checkedOn": "2026-12-29",
+    "versionDescription": "Arabic official-gazette law text. The Personal Data Protection Center lists law and regulations materials; applicability, commencement details, later amendments, and implementing decisions require counsel review.",
+    "territorialScope": "Egyptian personal-data law; statutory scope, exceptions, and cross-border processing questions require case-specific review.",
+    "reviewStatus": "pending-counsel-review"
+  },
+  {
+    "id": "AE-PERSONAL-DATA-45-2021",
+    "title": "UAE Federal Decree by Law No. 45 of 2021 Concerning the Protection of Personal Data",
+    "jurisdiction": "United Arab Emirates",
+    "issuingAuthority": "United Arab Emirates, official legislation platform",
+    "primaryUrl": "https://www.uaelegislation.gov.ae/en/legislations/1972/download",
+    "statusUrl": "https://www.uaelegislation.gov.ae/en/legislations/1972",
+    "publicationDate": "2021-09-20",
+    "effectiveFrom": "2022-01-02",
+    "status": "official-text-listed; exceptions-and-updates-recheck-required",
+    "checkedOn": "2026-12-29",
+    "versionDescription": "Official legislation platform text. Check current amendments, implementing decisions, statutory exclusions, and free-zone regimes before applying it.",
+    "territorialScope": "UAE federal data-protection regime; DIFC, ADGM, and statutory exclusions may apply different rules.",
+    "reviewStatus": "pending-counsel-review"
+  }
+]

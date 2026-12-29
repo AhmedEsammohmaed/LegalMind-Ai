@@ -1,6 +1,25 @@
 import type { Jurisdiction } from "@/lib/legal-sources";
 import { PROVISION_SNAPSHOTS } from "@/lib/legal-provision-snapshots";
 import { LEGAL_CORPUS } from "@/lib/legal-corpus";
+import sourceRegistry from "@/knowledge/legal-source-registry.json";
+
+export type LegalSourceMetadata = {
+  id: string;
+  title: string;
+  jurisdiction: Exclude<Jurisdiction, "I’m not sure">;
+  issuingAuthority: string;
+  primaryUrl: string;
+  statusUrl: string;
+  publicationDate: string;
+  effectiveFrom: string;
+  status: string;
+  checkedOn: string;
+  versionDescription: string;
+  territorialScope: string;
+  reviewStatus: "pending-counsel-review" | "counsel-reviewed";
+};
+
+export const LEGAL_SOURCE_REGISTRY = sourceRegistry as LegalSourceMetadata[];
 
 export type RagPassage = {
   id: string;
@@ -23,6 +42,8 @@ export type LegalPassage = {
   effectiveFrom?: string;
   topic?: string;
   searchTerms?: string;
+  sourceId?: string;
+  sourceMetadata?: LegalSourceMetadata;
 };
 
 const groups = [
@@ -130,11 +151,15 @@ export function retrieveContractPassages(text: string, query: string, limit = 6)
 
 const importedIds = new Set(LEGAL_CORPUS.map((s) => s.id));
 const LEGAL_PASSAGES: LegalPassage[] = [
-  ...LEGAL_CORPUS,
+  ...LEGAL_CORPUS.map((passage) => ({
+    ...passage,
+    sourceMetadata: LEGAL_SOURCE_REGISTRY.find((source) => source.id === passage.sourceId),
+  })),
   ...PROVISION_SNAPSHOTS.filter((s) => !importedIds.has(s.id)).map((s) => ({
     id: s.id, citation: s.citation, url: s.officialUrl, jurisdiction: s.jurisdiction,
     kind: s.snapshotType, text: s.text, checkedOn: s.checkedOn, caveat: s.territorialCaveat,
-    topic: s.topicId,
+    topic: s.topicId, sourceId: s.sourceId,
+    sourceMetadata: LEGAL_SOURCE_REGISTRY.find((source) => source.id === s.sourceId),
   })),
 ];
 
@@ -147,6 +172,7 @@ export function retrieveLegalPassages(query: string, jurisdiction: Jurisdiction,
       id: s.id, citation: s.citation, url: s.url, jurisdiction: s.jurisdiction,
       kind: s.kind, text: s.passageText, checkedOn: s.checkedOn, caveat: s.caveat,
       sourceVersion: s.sourceVersion, effectiveFrom: s.effectiveFrom,
+      sourceId: s.sourceId, sourceMetadata: s.sourceMetadata,
     }));
 }
 

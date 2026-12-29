@@ -20,9 +20,10 @@ type Props = {
   signedIn: boolean;
   onRequireSignIn: () => void;
   onOpenInCreator: (contract: { id: string; formData: ContractFormData }) => void;
+  onAskAboutContract: (contract: { id: string; title: string; text: string; jurisdiction: string; language: "en" | "ar" }) => void;
 };
 
-export function MyContracts({ signedIn, onRequireSignIn, onOpenInCreator }: Props) {
+export function MyContracts({ signedIn, onRequireSignIn, onOpenInCreator, onAskAboutContract }: Props) {
   const [contracts, setContracts] = useState<ContractSummary[]>([]);
   const [storageMode, setStorageMode] = useState<string>("");
   const [loading, setLoading] = useState(false);
@@ -80,6 +81,24 @@ export function MyContracts({ signedIn, onRequireSignIn, onOpenInCreator }: Prop
       onOpenInCreator({ id: result.contract.id, formData: result.contract.formData as ContractFormData });
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not open contract.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function askAboutContract(id: string) {
+    setBusyId(id);
+    setError("");
+    try {
+      const response = await fetch(`/api/contracts/${id}`, { cache: "no-store" });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error ?? "Could not open contract chat.");
+      const contract = result.contract;
+      const text = typeof contract.generatedText === "string" ? contract.generatedText.trim() : "";
+      if (!text) throw new Error("This saved record has no generated contract text to ask about.");
+      onAskAboutContract({ id: contract.id, title: contract.title, text, jurisdiction: contract.jurisdiction, language: contract.language === "ar" ? "ar" : "en" });
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not open contract chat.");
     } finally {
       setBusyId(null);
     }
@@ -194,6 +213,7 @@ export function MyContracts({ signedIn, onRequireSignIn, onOpenInCreator }: Prop
               </div>
               <div className="history-item-actions">
                 <label className="workspace-status-control">Review status<select value={item.status} disabled={busyId === item.id} onChange={(e) => void updateStatus(item.id, e.target.value as ContractSummary["status"])}><option value="draft">Draft</option><option value="needs-review">Needs review</option><option value="reviewed">Reviewed</option></select></label>
+                <button type="button" className="secondary-button" disabled={busyId === item.id} onClick={() => void askAboutContract(item.id)}>Ask AI</button>
                 <button type="button" className="secondary-button" disabled={busyId === item.id} onClick={() => void reopenContract(item.id)}>Edit</button>
                 <button type="button" className="secondary-button" disabled={busyId === item.id} onClick={() => void printContract(item.id)}>PDF</button>
                 <button type="button" className="secondary-button danger-ghost" disabled={busyId === item.id} onClick={() => void removeContract(item.id)}>Delete</button>

@@ -1,0 +1,19 @@
+{
+  "version": "2026-12-29.1",
+  "scope": "Retrieval relevance only. These cases do not validate legal interpretation or answer correctness.",
+  "reviewStatus": "pending-counsel-review",
+  "cases": [
+    {"id":"eg-en-scope","language":"en","jurisdiction":"Egypt","question":"freelance work services deliverables remuneration scope","expectedSourceIds":["eg-civil-646"]},
+    {"id":"eg-ar-scope","language":"ar","jurisdiction":"Egypt","question":"ما هي أحكام المقاولة وإنجاز العمل مقابل أجر؟","expectedSourceIds":["eg-civil-646"]},
+    {"id":"eg-en-amendment","language":"en","jurisdiction":"Egypt","question":"Can the parties amend or change the agreement?","expectedSourceIds":["eg-civil-147"]},
+    {"id":"eg-ar-amendment","language":"ar","jurisdiction":"Egypt","question":"تعديل العقد والاتفاق بين الطرفين","expectedSourceIds":["eg-civil-147"]},
+    {"id":"eg-en-good-faith","language":"en","jurisdiction":"Egypt","question":"good faith when performing contractual obligations","expectedSourceIds":["eg-civil-148"]},
+    {"id":"eg-ar-subcontract","language":"ar","jurisdiction":"Egypt","question":"هل يجوز للمقاول الاستعانة بمقاول من الباطن؟","expectedSourceIds":["eg-civil-661"]},
+    {"id":"ae-en-interpretation","language":"en","jurisdiction":"United Arab Emirates","question":"How should unclear contract wording and intent be interpreted?","expectedSourceIds":["ae-civil-119"]},
+    {"id":"ae-ar-interpretation","language":"ar","jurisdiction":"United Arab Emirates","question":"تفسير العبارات الغامضة في العقد والنية المشتركة","expectedSourceIds":["ae-civil-119"]},
+    {"id":"ae-en-disclosure","language":"en","jurisdiction":"United Arab Emirates","question":"disclose material information during contract negotiations","expectedSourceIds":["ae-civil-121"]},
+    {"id":"ae-ar-confidentiality","language":"ar","jurisdiction":"United Arab Emirates","question":"إفشاء المعلومات السرية أثناء التفاوض أو التعاقد","expectedSourceIds":["ae-civil-123"]},
+    {"id":"eg-en-personal-data","language":"en","jurisdiction":"Egypt","question":"personal data controller and processor requirements","expectedSourceIds":["eg-data-151"]},
+    {"id":"ae-en-personal-data","language":"en","jurisdiction":"United Arab Emirates","question":"personal data protection processing controller duties","expectedSourceIds":["ae-data-45-2021"]}
+  ]
+}

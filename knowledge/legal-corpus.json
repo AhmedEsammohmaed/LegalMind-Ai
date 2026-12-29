@@ -1,6 +1,7 @@
 [
   {
     "id": "eg-civil-646",
+    "sourceId": "EG-CIVIL-CODE-131-1948",
     "citation": "Egypt Civil Code, Law 131/1948, Article 646",
     "url": "https://eta.gov.eg/sites/default/files/2024-10/law-131-1948.pdf",
     "jurisdiction": "Egypt",
@@ -15,6 +16,7 @@
   },
   {
     "id": "eg-civil-147",
+    "sourceId": "EG-CIVIL-CODE-131-1948",
     "citation": "Egypt Civil Code, Law 131/1948, Article 147",
     "url": "https://eta.gov.eg/sites/default/files/2024-10/law-131-1948.pdf#page=10",
     "jurisdiction": "Egypt",
@@ -29,6 +31,7 @@
   },
   {
     "id": "eg-civil-148",
+    "sourceId": "EG-CIVIL-CODE-131-1948",
     "citation": "Egypt Civil Code, Law 131/1948, Article 148",
     "url": "https://eta.gov.eg/sites/default/files/2024-10/law-131-1948.pdf#page=10",
     "jurisdiction": "Egypt",
@@ -43,6 +46,7 @@
   },
   {
     "id": "eg-civil-650",
+    "sourceId": "EG-CIVIL-CODE-131-1948",
     "citation": "Egypt Civil Code, Law 131/1948, Article 650",
     "url": "https://eta.gov.eg/sites/default/files/2024-10/law-131-1948.pdf",
     "jurisdiction": "Egypt",
@@ -57,6 +61,7 @@
   },
   {
     "id": "eg-civil-661",
+    "sourceId": "EG-CIVIL-CODE-131-1948",
     "citation": "Egypt Civil Code, Law 131/1948, Article 661",
     "url": "https://eta.gov.eg/sites/default/files/2024-10/law-131-1948.pdf",
     "jurisdiction": "Egypt",
@@ -71,6 +76,7 @@
   },
   {
     "id": "ae-civil-119",
+    "sourceId": "AE-CIVIL-TRANSACTIONS-25-2025",
     "citation": "UAE Federal Decree by Law 25/2025, Civil Transactions Law, Article 119",
     "url": "https://uaelegislation.gov.ae/en/legislations/4011/download#page=24",
     "jurisdiction": "United Arab Emirates",
@@ -85,6 +91,7 @@
   },
   {
     "id": "ae-civil-121",
+    "sourceId": "AE-CIVIL-TRANSACTIONS-25-2025",
     "citation": "UAE Federal Decree by Law 25/2025, Civil Transactions Law, Article 121",
     "url": "https://uaelegislation.gov.ae/en/legislations/4011/download#page=25",
     "jurisdiction": "United Arab Emirates",
@@ -99,6 +106,7 @@
   },
   {
     "id": "ae-civil-123",
+    "sourceId": "AE-CIVIL-TRANSACTIONS-25-2025",
     "citation": "UAE Federal Decree by Law 25/2025, Civil Transactions Law, Article 123",
     "url": "https://uaelegislation.gov.ae/en/legislations/4011/download#page=25",
     "jurisdiction": "United Arab Emirates",

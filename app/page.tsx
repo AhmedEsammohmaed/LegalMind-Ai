@@ -78,7 +78,8 @@ export default function Home() {
   const [analysisError, setAnalysisError] = useState("");
   const [isExtracting, setIsExtracting] = useState(false);
   const [extractError, setExtractError] = useState("");
-  const [workspaceMode, setWorkspaceMode] = useState<"choose" | "create" | "review" | "chat" | "contracts" | "reports">("choose");
+  const [workspaceMode, setWorkspaceMode] = useState<"choose" | "create" | "review" | "chat" | "contracts" | "saved-chat" | "reports">("choose");
+  const [savedChatContract, setSavedChatContract] = useState<{ id: string; title: string; text: string; jurisdiction: string; language: "en" | "ar" } | null>(null);
   const [currentUser, setCurrentUser] = useState<{ id: string; email: string } | null>(null);
   const [authOpenSignal, setAuthOpenSignal] = useState(0);
   const [creatorInitialContract, setCreatorInitialContract] = useState<{ id: string; formData: ContractFormData } | null>(null);
@@ -434,14 +435,14 @@ export default function Home() {
           <button className={`nav-link nav-button ${workspaceMode === "create" ? "active" : ""}`} onClick={() => { setCreatorInitialContract(null); setCreatorKey((k) => k + 1); setWorkspaceMode("create"); setShowReport(false); setMobileNav(false); }}><Icon name="plus"/>Create contract</button>
           <button className={`nav-link nav-button ${workspaceMode === "review" || showReport || extraction ? "active" : ""}`} onClick={() => { setWorkspaceMode("review"); setShowReport(false); setMobileNav(false); }}><Icon name="file"/>Review contract</button>
           <button className={`nav-link nav-button ${workspaceMode === "chat" ? "active" : ""}`} onClick={() => { setWorkspaceMode("chat"); setShowReport(false); setMobileNav(false); }}><Icon name="chat"/>AI legal chat</button>
-          <button className={`nav-link nav-button ${workspaceMode === "contracts" ? "active" : ""}`} onClick={() => { setWorkspaceMode("contracts"); setShowReport(false); setMobileNav(false); }}><Icon name="scale"/>My contracts</button>
+          <button className={`nav-link nav-button ${workspaceMode === "contracts" || workspaceMode === "saved-chat" ? "active" : ""}`} onClick={() => { setWorkspaceMode("contracts"); setShowReport(false); setMobileNav(false); }}><Icon name="scale"/>My contracts</button>
           <button className={`nav-link nav-button ${workspaceMode === "reports" ? "active" : ""}`} onClick={() => { setWorkspaceMode("reports"); setShowReport(false); setMobileNav(false); }}><Icon name="clock"/>Downloaded reports</button>
         </nav>
         <div className="sidebar-bottom"><div className="privacy-card"><span className="privacy-icon"><Icon name="shield" size={18}/></span><strong>Consent-first storage</strong><p>Accounts use secure hashed sessions. Contracts and chats are stored only when you opt in.</p><span className="privacy-more">Supabase Postgres or local SQLite</span></div><a className="nav-link settings-link" href="#privacy"><Icon name="shield"/>Privacy &amp; security</a></div>
       </aside>
 
       <section className="main-panel" id="home">
-        <header className="topbar"><button className="mobile-menu" aria-label="Toggle navigation" onClick={() => setMobileNav(!mobileNav)}><Icon name="menu"/></button><div className="breadcrumb">Workspace <span>/</span> <strong>{showReport ? "Contract report" : extraction ? "Extracted text" : workspaceMode === "chat" ? "AI legal chat" : workspaceMode === "create" ? "Create contract" : workspaceMode === "contracts" ? "My contracts" : workspaceMode === "reports" ? "Downloaded reports" : workspaceMode === "review" ? "Contract review" : "Dashboard"}</strong></div><div className="topbar-right"><span className="secure-status"><i/> {currentUser ? "Signed in" : "Guest mode"}</span><button className="help-link" onClick={() => document.getElementById("help")?.scrollIntoView({ behavior: "smooth" })}>Help center <span>↗</span></button><AccountControl onUserChange={handleUserChange} openSignal={authOpenSignal}/></div></header>
+        <header className="topbar"><button className="mobile-menu" aria-label="Toggle navigation" onClick={() => setMobileNav(!mobileNav)}><Icon name="menu"/></button><div className="breadcrumb">Workspace <span>/</span> <strong>{showReport ? "Contract report" : extraction ? "Extracted text" : workspaceMode === "saved-chat" ? "Saved contract chat" : workspaceMode === "chat" ? "AI legal chat" : workspaceMode === "create" ? "Create contract" : workspaceMode === "contracts" ? "My contracts" : workspaceMode === "reports" ? "Downloaded reports" : workspaceMode === "review" ? "Contract review" : "Dashboard"}</strong></div><div className="topbar-right"><span className="secure-status"><i/> {currentUser ? "Signed in" : "Guest mode"}</span><button className="help-link" onClick={() => document.getElementById("help")?.scrollIntoView({ behavior: "smooth" })}>Help center <span>↗</span></button><AccountControl onUserChange={handleUserChange} openSignal={authOpenSignal}/></div></header>
 
         <div className={`content ${showReport || extraction ? "report-content" : ""}`}>
           {workspaceMode === "choose" ? (
@@ -517,12 +518,19 @@ export default function Home() {
               <MyContracts
                 signedIn={Boolean(currentUser)}
                 onRequireSignIn={() => setAuthOpenSignal((n) => n + 1)}
+                onAskAboutContract={(contract) => { setSavedChatContract(contract); setWorkspaceMode("saved-chat"); }}
                 onOpenInCreator={(contract) => {
                   setCreatorInitialContract(contract);
                   setCreatorKey((k) => k + 1);
                   setWorkspaceMode("create");
                 }}
               />
+            </>
+          ) : workspaceMode === "saved-chat" && savedChatContract ? (
+            <>
+              <button className="back-link" onClick={() => setWorkspaceMode("contracts")}><Icon name="back" size={17}/> Back to contract vault</button>
+              <section className="welcome-row"><div><div className="eyebrow"><span className="eyebrow-line"/> CONTRACT GROUNDED CHAT</div><h1>Ask about <em>this agreement.</em></h1><p className="welcome-copy">Answers are grounded in passages from “{savedChatContract.title}”. Check the cited text in context before relying on an answer.</p></div></section>
+              <ContractChat extractedText={savedChatContract.text} language={savedChatContract.language} jurisdiction={savedChatContract.jurisdiction} contractFileName={savedChatContract.title} signedIn={Boolean(currentUser)}/>
             </>
           ) : workspaceMode === "reports" ? (
             <>
@@ -581,6 +589,7 @@ export default function Home() {
             <ContractComparison currentText={reviewText} currentFileName={extraction.fileName} ocrLanguage={ocrLanguage} language={effectiveResponseLanguage === "Arabic" ? "ar" : "en"}/>
             <PersonalPlaybook text={reviewText} language={effectiveResponseLanguage === "Arabic" ? "ar" : "en"}/>
             <div className="extraction-next"><div><strong>Initial clause screening</strong><p>Flags selected payment, termination, ownership, liability, renewal, and dispute wording. It does not verify current law or replace a lawyer’s review.</p><p className="language-detection">Detected document language: <strong>{detectedLanguage}</strong> · Analysis response: <strong>{effectiveResponseLanguage}</strong></p></div><label className="response-language-field">ANALYSIS LANGUAGE<select value={responseLanguage} onChange={(event) => setResponseLanguage(event.target.value as "auto" | "ar" | "en")}><option value="auto">Match document automatically</option><option value="ar">Arabic</option><option value="en">English</option></select></label><button className="primary-button analysis-button" disabled={!reviewText.trim() || reviewText.length > 80000 || isAnalyzing} onClick={() => void analyzeExtractedContract()}>{isAnalyzing ? "Reviewing clauses…" : "Analyze reviewed text"} {!isAnalyzing && <Icon name="arrow" size={15}/>}</button></div>
+            {!analysis && <ContractChat extractedText={reviewText} language={detectAnalysisLanguage(reviewText)} jurisdiction={jurisdiction} contractFileName={extraction.fileName} signedIn={Boolean(currentUser)}/>}
             {analysis && <ContractChat extractedText={reviewText} language={analysis.language} jurisdiction={analysis.jurisdiction} contractFileName={extraction.fileName} signedIn={Boolean(currentUser)}/>}
             {analysis && <div className="report-download-row"><button className="secondary-button" onClick={() => setShowReport(true)}>{analysis.language === "ar" ? "عرض التقرير" : "View report"}</button></div>}
             {reviewText.length > 80000 && <div className="ocr-notice"><Icon name="alert" size={17}/><span>Initial analysis is limited to 80,000 characters. Shorten the document by analyzing sections separately.</span></div>}

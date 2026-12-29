@@ -12,7 +12,7 @@ type Props = {
 
 export function GeneralChat({ signedIn = false }: Props) {
   const [consented, setConsented] = useState(false);
-  const [saveHistory, setSaveHistory] = useState(true);
+  const [saveHistory, setSaveHistory] = useState(false);
   const [language, setLanguage] = useState<"en" | "ar">("en");
   const [jurisdiction, setJurisdiction] = useState("I’m not sure");
   const [question, setQuestion] = useState("");

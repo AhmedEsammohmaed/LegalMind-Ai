@@ -85,5 +85,15 @@ export async function POST(request: Request) {
   if (unknownCitationLabels(result.answer, kbMatches.map((s) => s.label)).length) {
     return jsonResponse({ error: { code: "UNRECOGNIZED_CITATION", message: "The answer cited a source outside the retrieved passages. Please retry.", retryable: true } }, 502);
   }
-  return jsonResponse({ answer: result.answer, modelUsed: result.modelUsed, legalSources: kbMatches });
+  const citedLabels = [...new Set([...result.answer.matchAll(/\[(L\d+)\]/gu)].map((match) => match[1]))];
+  return jsonResponse({
+    answer: result.answer,
+    modelUsed: result.modelUsed,
+    legalSources: kbMatches,
+    citationAudit: {
+      labelsResolveToRetrievedPassages: true,
+      citedLabels,
+      claimSupportIndependentlyVerified: false,
+    },
+  });
 }

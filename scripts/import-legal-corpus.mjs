@@ -8,6 +8,7 @@ if (!input) {
 }
 
 const destination = resolve("knowledge/legal-corpus.json");
+const registry = JSON.parse(await readFile(resolve("knowledge/legal-source-registry.json"), "utf8"));
 const incoming = JSON.parse(await readFile(resolve(input), "utf8"));
 const existing = JSON.parse(await readFile(destination, "utf8"));
 if (!Array.isArray(incoming) || !Array.isArray(existing)) throw new Error("Expected JSON arrays.");
@@ -18,9 +19,10 @@ for (const doc of incoming) {
       typeof doc.id !== "string" || !/^[a-zA-Z0-9_-]+$/.test(doc.id) ||
       !["Egypt", "United Arab Emirates"].includes(doc.jurisdiction) ||
       !["curated-summary", "official-excerpt"].includes(doc.kind) ||
+      typeof doc.sourceId !== "string" || !registry.some((source) => source.id === doc.sourceId && source.jurisdiction === doc.jurisdiction) ||
       !["citation", "url", "checkedOn", "caveat", "text"].every((key) => typeof doc[key] === "string" && doc[key].trim()) ||
       !/^https:\/\//u.test(doc.url) || !/^\d{4}-\d{2}-\d{2}$/u.test(doc.checkedOn)) {
-    throw new Error("Each document needs a unique id, jurisdiction, kind, citation, HTTPS URL, checkedOn, caveat and text.");
+    throw new Error("Each document needs a unique id, registered sourceId for its jurisdiction, kind, citation, HTTPS URL, checkedOn, caveat and text.");
   }
   const prefix = `${doc.id}#`;
   output = output.filter((entry) => !entry.id.startsWith(prefix));
@@ -35,7 +37,7 @@ for (const doc of incoming) {
     }
     output.push({
       id: `${prefix}${index++}`, citation: doc.citation.trim(), url: doc.url,
-      jurisdiction: doc.jurisdiction, kind: doc.kind, checkedOn: doc.checkedOn,
+      jurisdiction: doc.jurisdiction, sourceId: doc.sourceId, kind: doc.kind, checkedOn: doc.checkedOn,
       caveat: doc.caveat.trim(), text: text.slice(start, end).trim(),
       ...(typeof doc.sourceVersion === "string" ? { sourceVersion: doc.sourceVersion } : {}),
       ...(typeof doc.effectiveFrom === "string" ? { effectiveFrom: doc.effectiveFrom } : {}),
